@@ -1,0 +1,82 @@
+// Metadata & job status store only (Neon / PostgreSQL).
+// Uploaded source documents and converted Markdown files are NEVER stored in the database;
+// they transit ephemerally via S3-compatible object storage with a 24-hour auto-purge lifecycle.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Batch {
+  id           String          @id @default(uuid())
+  clientIdHash String
+  ipHash       String          @default("")
+  createdAt    DateTime        @default(now())
+  expiresAt    DateTime
+  files        UploadedFile[]
+  jobs         ConversionJob[]
+
+  @@index([clientIdHash])
+  @@index([ipHash])
+  @@index([expiresAt])
+}
+
+model UploadedFile {
+  id                String          @id @default(uuid())
+  batchId           String
+  batch             Batch           @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  originalName      String
+  sanitizedName     String
+  storageKey        String          @unique
+  uploadId          String?
+  declaredSizeBytes BigInt
+  actualSizeBytes   BigInt?
+  detectedFormat    String?
+  mimeType          String?
+  status            String          @default("INITIATED")
+  isLikelyScanned   Boolean         @default(false)
+  pageCount         Int?
+  errorCode         String?
+  errorMessage      String?
+  createdAt         DateTime        @default(now())
+  expiresAt         DateTime
+  jobs              ConversionJob[]
+
+  @@index([batchId])
+  @@index([expiresAt])
+}
+
+model ConversionJob {
+  id              String       @id @default(uuid())
+  batchId         String
+  batch           Batch        @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  sourceFileId    String
+  sourceFile      UploadedFile @relation(fields: [sourceFileId], references: [id], onDelete: Cascade)
+  targetFormat    String       @default("MD")
+  ocrEnabled      Boolean      @default(false)
+  ocrLanguage     String       @default("eng")
+  status          String       @default("QUEUED")
+  progress        Int          @default(0)
+  stage           String       @default("queued")
+  outputKey       String?
+  outputName      String?
+  outputSizeBytes BigInt?
+  isZipOutput     Boolean      @default(false)
+  errorCode       String?
+  errorMessage    String?
+  durationMs      Int?
+  attempts        Int          @default(0)
+  createdAt       DateTime     @default(now())
+  startedAt       DateTime?
+  completedAt     DateTime?
+  expiresAt       DateTime
+
+  @@index([batchId])
+  @@index([sourceFileId])
+  @@index([status])
+  @@index([expiresAt])
+}

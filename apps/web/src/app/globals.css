@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --paper: #ececeb;
+  --paper-card: #f3f3f1;
+  --paper-pressed: #e2e1de;
+  --ink: #181816;
+  --ink-soft: #63625d;
+  --ink-line: rgba(24, 24, 22, 0.16);
+  --ink-faint: rgba(24, 24, 22, 0.12);
+  --ink-stain: rgba(24, 24, 22, 0.065);
+  --accent-vermilion: #b83223;
+  --accent-forest: #1f543c;
+  --accent-amber: #945110;
+  --font-display: "Archivo Black", sans-serif;
+  --font-sans: "Space Grotesk", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+}
+
+.dark {
+  color-scheme: dark;
+  --paper: #161614;
+  --paper-card: #1d1c1a;
+  --paper-pressed: #262522;
+  --ink: #e9e8e3;
+  --ink-soft: #9a9891;
+  --ink-line: rgba(233, 232, 227, 0.18);
+  --ink-faint: rgba(233, 232, 227, 0.14);
+  --ink-stain: rgba(233, 232, 227, 0.08);
+  --accent-vermilion: #e66a5c;
+  --accent-forest: #5dc293;
+  --accent-amber: #e29e4f;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial specimen sheet styling: restrained hairlines, zero harsh box shadows */
+.ink-card {
+  background-color: var(--paper-card);
+  border: 1px solid var(--ink-line);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.ink-card:hover {
+  border-color: rgba(24, 24, 22, 0.34);
+}
+
+.dark .ink-card:hover {
+  border-color: rgba(233, 232, 227, 0.34);
+}
+
+.ink-pill {
+  border: 1px solid var(--ink-line);
+  background-color: var(--paper-card);
+}
+
+.ink-btn-primary {
+  background-color: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--ink);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.ink-btn-primary:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.ink-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ink-btn-secondary {
+  background-color: transparent;
+  color: var(--ink);
+  border: 1px solid var(--ink-line);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.ink-btn-secondary:hover:not(:disabled) {
+  border-color: var(--ink);
+  background-color: var(--paper-pressed);
+}
+
+.paper-grain-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+@keyframes inkSettle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-ink-settle {
+  animation: inkSettle 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}

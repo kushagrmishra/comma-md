@@ -1,0 +1,120 @@
+import type { NextRequest } from "next/server";
+import {
+  ConvertKitError,
+  OcrLanguageSchema,
+  RetryJobSchema,
+  SourceFormatSchema,
+  TargetFormatSchema,
+  validateConversionPair,
+} from "@convertkit/shared";
+import { prisma } from "@convertkit/db";
+import { resolveClientIdentity } from "@/lib/client-identity";
+import { handleApiError, jsonOk } from "@/lib/http";
+import {
+  consumeRateLimitToken,
+  enforceClientConcurrencyCap,
+} from "@/lib/rate-limit";
+import { getConvertQueue } from "@/lib/redis";
+
+export const runtime = "nodejs";
+
+export async function POST(
+  req: NextRequest,
+  context: { params: Promise<{ jobId: string }> },
+) {
+  try {
+    const identity = resolveClientIdentity(req);
+    await consumeRateLimitToken(`job-retry:${identity.ipHash}`, 1);
+
+    const { jobId } = await context.params;
+    const rawBody: unknown = await req.json().catch(() => ({}));
+    const parsed = RetryJobSchema.parse(rawBody);
+
+    const job = await prisma.conversionJob.findUnique({
+      where: { id: jobId },
+      include: { batch: true, sourceFile: true },
+    });
+
+    if (!job || job.batch.clientIdHash !== identity.clientIdHash) {
+      throw new ConvertKitError("NOT_FOUND", "Conversion job not found.", 404);
+    }
+
+    if (job.status === "QUEUED" || job.status === "PROCESSING") {
+      throw new ConvertKitError(
+        "VALIDATION_ERROR",
+        "Job is already queued or processing.",
+        409,
+      );
+    }
+
+    if (job.sourceFile.status === "REJECTED" || job.sourceFile.status === "EXPIRED") {
+      throw new ConvertKitError(
+        "FILE_EXPIRED",
+        "Source file is no longer available.",
+        410,
+      );
+    }
+
+    await enforceClientConcurrencyCap(
+      identity.clientIdHash,
+      1,
+      identity.ipHash,
+    );
+
+    const sourceFormat = SourceFormatSchema.parse(job.sourceFile.detectedFormat);
+    const targetFormat = parsed.targetFormat ?? TargetFormatSchema.parse(job.targetFormat);
+    const ocrEnabled = parsed.ocrEnabled ?? job.ocrEnabled;
+    const ocrLanguage = parsed.ocrLanguage ?? OcrLanguageSchema.parse(job.ocrLanguage);
+
+    const check = validateConversionPair(sourceFormat, targetFormat, ocrEnabled);
+    if (!check.ok) {
+      throw new ConvertKitError("CONVERSION_NOT_ALLOWED", check.message, 400);
+    }
+
+    await prisma.conversionJob.update({
+      where: { id: job.id },
+      data: {
+        targetFormat,
+        ocrEnabled,
+        ocrLanguage,
+        status: "QUEUED",
+        progress: 0,
+        stage: "queued",
+        errorCode: null,
+        errorMessage: null,
+        outputKey: null,
+        outputName: null,
+        outputSizeBytes: null,
+        completedAt: null,
+      },
+    });
+
+    await getConvertQueue().add(
+      `convert:${job.id}:retry:${Date.now()}`,
+      {
+        jobId: job.id,
+        batchId: job.batchId,
+        sourceFileId: job.sourceFileId,
+        sourceKey: job.sourceFile.storageKey,
+        sourceFormat,
+        sanitizedName: job.sourceFile.sanitizedName,
+        targetFormat,
+        ocrEnabled,
+        ocrLanguage,
+      },
+    );
+
+    return jsonOk(
+      {
+        jobId: job.id,
+        status: "QUEUED",
+        progress: 0,
+        stage: "queued",
+      },
+      200,
+      identity,
+    );
+  } catch (err) {
+    return handleApiError(err, "POST /api/jobs/[jobId]/retry");
+  }
+}
