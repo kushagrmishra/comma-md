@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@convertkit/db";
+import { prisma } from "@comma-md/db";
 import { getEnv } from "@/lib/env";
 import { getRedis } from "@/lib/redis";
 import { checkS3Health } from "@/lib/s3";

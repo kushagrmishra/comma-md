@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import type { NextRequest } from "next/server";
 import { getEnv } from "./env";
 
-export const SESSION_COOKIE_NAME = "ck_client_id";
+export const SESSION_COOKIE_NAME = "comma_md_client_id";
 
 export interface ClientIdentity {
   readonly clientIdHash: string;

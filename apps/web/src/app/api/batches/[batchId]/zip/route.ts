@@ -1,8 +1,8 @@
 import { Readable } from "node:stream";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import type { NextRequest } from "next/server";
-import { ConvertKitError } from "@convertkit/shared";
-import { prisma } from "@convertkit/db";
+import { CommaMdError } from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { resolveClientIdentity } from "@/lib/client-identity";
 import { handleApiError } from "@/lib/http";
 import { logEvent } from "@/lib/logger";
@@ -33,11 +33,11 @@ export async function GET(
     });
 
     if (!batch || batch.clientIdHash !== identity.clientIdHash) {
-      throw new ConvertKitError("NOT_FOUND", "Batch not found.", 404);
+      throw new CommaMdError("NOT_FOUND", "Batch not found.", 404);
     }
 
     if (batch.expiresAt <= new Date()) {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "FILE_EXPIRED",
         "Batch outputs expired after 24 hours.",
         410,
@@ -50,7 +50,7 @@ export async function GET(
     const failedJobs = batch.jobs.filter((j) => j.status === "FAILED");
 
     if (completedJobs.length === 0) {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "UPLOAD_INCOMPLETE",
         "No completed conversions in this batch are available to archive.",
         409,

@@ -15,7 +15,7 @@ export function BlotchDefs() {
       <defs>
         {/* Heavy wet-ink bleed + pooling ligatures + soft capillary edge halo */}
         <filter
-          id="ck-wet-ink-pool"
+          id="md-wet-ink-pool"
           x="-22%"
           y="-22%"
           width="144%"
@@ -64,7 +64,7 @@ export function BlotchDefs() {
 
         {/* Lighter ink bleed for smaller UI ink puddles & badges */}
         <filter
-          id="ck-ink-bleed"
+          id="md-ink-bleed"
           x="-18%"
           y="-18%"
           width="136%"
@@ -95,7 +95,7 @@ export function BlotchDefs() {
 
         {/* Soft-edged ambient stains soaking deeply into paper */}
         <filter
-          id="ck-blotch-stain"
+          id="md-blotch-stain"
           x="-30%"
           y="-30%"
           width="160%"
@@ -121,7 +121,7 @@ export function BlotchDefs() {
 
         {/* Mottled carbon-paper grain fill (works reliably across Safari & Chrome) */}
         <pattern
-          id="ck-ink-halftone"
+          id="md-ink-halftone"
           width="14"
           height="14"
           patternUnits="userSpaceOnUse"

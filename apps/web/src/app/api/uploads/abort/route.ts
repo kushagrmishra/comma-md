@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
-import { AbortUploadSchema, ConvertKitError } from "@convertkit/shared";
-import { prisma } from "@convertkit/db";
+import { AbortUploadSchema, CommaMdError } from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { resolveClientIdentity } from "@/lib/client-identity";
 import { handleApiError, jsonOk } from "@/lib/http";
 import { abortMultipartUpload, deleteS3Object } from "@/lib/s3";
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!file || file.batch.clientIdHash !== identity.clientIdHash) {
-      throw new ConvertKitError("NOT_FOUND", "File not found.", 404);
+      throw new CommaMdError("NOT_FOUND", "File not found.", 404);
     }
 
     if (file.status === "INITIATED" && file.uploadId) {

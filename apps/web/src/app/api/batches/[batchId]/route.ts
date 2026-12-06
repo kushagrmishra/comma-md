@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
-import { ConvertKitError } from "@convertkit/shared";
-import { prisma } from "@convertkit/db";
+import { CommaMdError } from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { resolveClientIdentity } from "@/lib/client-identity";
 import { handleApiError, jsonOk } from "@/lib/http";
 
@@ -23,7 +23,7 @@ export async function GET(
     });
 
     if (!batch || batch.clientIdHash !== identity.clientIdHash) {
-      throw new ConvertKitError("NOT_FOUND", "Batch not found.", 404);
+      throw new CommaMdError("NOT_FOUND", "Batch not found.", 404);
     }
 
     const counts = {

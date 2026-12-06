@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
-import { ConvertKitError } from "@convertkit/shared";
-import { prisma } from "@convertkit/db";
+import { CommaMdError } from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { resolveClientIdentity } from "@/lib/client-identity";
 import { handleApiError, jsonOk } from "@/lib/http";
 import { consumeRateLimitToken } from "@/lib/rate-limit";
@@ -25,13 +25,13 @@ export async function GET(
     });
 
     if (!job || job.batch.clientIdHash !== identity.clientIdHash) {
-      throw new ConvertKitError("NOT_FOUND", "Conversion job not found.", 404);
+      throw new CommaMdError("NOT_FOUND", "Conversion job not found.", 404);
     }
     if (job.expiresAt <= new Date()) {
-      throw new ConvertKitError("FILE_EXPIRED", "Converted file expired.", 410);
+      throw new CommaMdError("FILE_EXPIRED", "Converted file expired.", 410);
     }
     if (job.status !== "DONE" || !job.outputKey || !job.outputName) {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "UPLOAD_INCOMPLETE",
         "Converted Markdown is not ready yet.",
         409,

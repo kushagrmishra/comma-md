@@ -1,5 +1,5 @@
 import path from "node:path";
-import { ConvertKitError, type SourceFormat } from "@convertkit/shared";
+import { CommaMdError, type SourceFormat } from "@comma-md/shared";
 import { convertViaLibreOffice } from "./libreoffice.js";
 import { convertViaPandoc } from "./pandoc.js";
 import { convertPptxToMarkdown } from "./pptx-to-md.js";
@@ -60,7 +60,7 @@ export async function convertLegacyOfficeToMarkdown(
     return;
   }
 
-  throw new ConvertKitError(
+  throw new CommaMdError(
     "CONVERSION_NOT_ALLOWED",
     `Format ${sourceFormat} is not a legacy Office binary.`,
     400,

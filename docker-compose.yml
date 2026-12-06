@@ -1,12 +1,12 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: convertkit-postgres
+    container_name: comma-md-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: convertkit
-      POSTGRES_PASSWORD: convertkit_dev_pw
-      POSTGRES_DB: convertkit
+      POSTGRES_USER: comma_md
+      POSTGRES_PASSWORD: comma_md_dev_pw
+      POSTGRES_DB: comma_md
     ports:
       - "5433:5432"
     volumes:
@@ -14,14 +14,14 @@ services:
     networks:
       - backend-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U convertkit -d convertkit"]
+      test: ["CMD-SHELL", "pg_isready -U comma_md -d comma_md"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: convertkit-redis
+    container_name: comma-md-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
     ports:
@@ -38,12 +38,12 @@ services:
 
   minio:
     image: pgsty/minio:latest
-    container_name: convertkit-minio
+    container_name: comma-md-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: convertkit_minio
-      MINIO_ROOT_PASSWORD: convertkit_minio_secret
+      MINIO_ROOT_USER: comma_md_minio
+      MINIO_ROOT_PASSWORD: comma_md_minio_secret
       MINIO_API_CORS_ALLOW_ORIGIN: "*"
     ports:
       - "9000:9000"
@@ -60,7 +60,7 @@ services:
 
   minio-init:
     image: pgsty/mc:latest
-    container_name: convertkit-minio-init
+    container_name: comma-md-minio-init
     depends_on:
       minio:
         condition: service_healthy
@@ -70,17 +70,17 @@ services:
       - /bin/sh
       - -c
       - >
-        mc alias set local http://minio:9000 convertkit_minio convertkit_minio_secret &&
-        mc mb --ignore-existing local/convertkit &&
-        mc anonymous set none local/convertkit &&
-        (mc ilm rule rm --all --force local/convertkit || true) &&
-        mc ilm rule add --expire-days 1 local/convertkit &&
-        mc ilm rule ls local/convertkit &&
+        mc alias set local http://minio:9000 comma_md_minio comma_md_minio_secret &&
+        mc mb --ignore-existing local/comma-md &&
+        mc anonymous set none local/comma-md &&
+        (mc ilm rule rm --all --force local/comma-md || true) &&
+        mc ilm rule add --expire-days 1 local/comma-md &&
+        mc ilm rule ls local/comma-md &&
         echo 'MinIO bucket & 24h lifecycle configured.'
 
   gotenberg:
     image: gotenberg/gotenberg:8
-    container_name: convertkit-gotenberg
+    container_name: comma-md-gotenberg
     restart: unless-stopped
     command:
       - "gotenberg"
@@ -104,7 +104,7 @@ services:
     build:
       context: .
       dockerfile: apps/worker/Dockerfile
-    container_name: convertkit-worker
+    container_name: comma-md-worker
     restart: unless-stopped
     depends_on:
       postgres:
@@ -118,14 +118,14 @@ services:
       gotenberg:
         condition: service_started
     environment:
-      DATABASE_URL: postgresql://convertkit:convertkit_dev_pw@postgres:5432/convertkit?schema=public
+      DATABASE_URL: postgresql://comma_md:comma_md_dev_pw@postgres:5432/comma_md?schema=public
       REDIS_URL: redis://redis:6379
       S3_ENDPOINT: http://minio:9000
       S3_PUBLIC_ENDPOINT: http://localhost:9000
       S3_REGION: us-east-1
-      S3_BUCKET: convertkit
-      S3_ACCESS_KEY: convertkit_minio
-      S3_SECRET_KEY: convertkit_minio_secret
+      S3_BUCKET: comma-md
+      S3_ACCESS_KEY: comma_md_minio
+      S3_SECRET_KEY: comma_md_minio_secret
       S3_FORCE_PATH_STYLE: "true"
       GOTENBERG_URL: http://gotenberg:3000
       WORKER_CONCURRENCY: "3"
@@ -157,7 +157,7 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-    container_name: convertkit-web
+    container_name: comma-md-web
     restart: unless-stopped
     depends_on:
       postgres:
@@ -169,21 +169,21 @@ services:
       minio-init:
         condition: service_completed_successfully
     environment:
-      DATABASE_URL: postgresql://convertkit:convertkit_dev_pw@postgres:5432/convertkit?schema=public
+      DATABASE_URL: postgresql://comma_md:comma_md_dev_pw@postgres:5432/comma_md?schema=public
       REDIS_URL: redis://redis:6379
       S3_ENDPOINT: http://minio:9000
       S3_PUBLIC_ENDPOINT: http://localhost:9000
       S3_REGION: us-east-1
-      S3_BUCKET: convertkit
-      S3_ACCESS_KEY: convertkit_minio
-      S3_SECRET_KEY: convertkit_minio_secret
+      S3_BUCKET: comma-md
+      S3_ACCESS_KEY: comma_md_minio
+      S3_SECRET_KEY: comma_md_minio_secret
       S3_FORCE_PATH_STYLE: "true"
       GOTENBERG_URL: http://gotenberg:3000
       RATE_LIMIT_WINDOW_SEC: "60"
       RATE_LIMIT_MAX_REQUESTS: "120"
       MAX_CONCURRENT_JOBS_PER_CLIENT: "15"
       DOWNLOAD_URL_TTL_SEC: "900"
-      CLIENT_SESSION_SECRET: local-dev-session-secret-convertkit-2026
+      CLIENT_SESSION_SECRET: local-dev-session-secret-comma-md-2026
       NEXT_PUBLIC_APP_URL: http://localhost:3000
     ports:
       - "3000:3000"

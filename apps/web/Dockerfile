@@ -11,15 +11,15 @@ COPY packages/shared/package.json packages/shared/tsconfig.json ./packages/share
 COPY packages/db/package.json packages/db/tsconfig.json ./packages/db/
 COPY apps/web/package.json apps/web/tsconfig.json apps/web/next.config.ts apps/web/postcss.config.mjs ./apps/web/
 
-RUN CI=true pnpm install --frozen-lockfile --filter @convertkit/web...
+RUN CI=true pnpm install --frozen-lockfile --filter @comma-md/web...
 
 COPY packages/shared ./packages/shared
 COPY packages/db ./packages/db
 COPY apps/web ./apps/web
 
-RUN pnpm --filter @convertkit/shared build \
-  && pnpm --filter @convertkit/db build \
-  && pnpm --filter @convertkit/web build \
+RUN pnpm --filter @comma-md/shared build \
+  && pnpm --filter @comma-md/db build \
+  && pnpm --filter @comma-md/web build \
   && mkdir -p /app/prisma-client-bin \
   && cp -r node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/* /app/prisma-client-bin/
 

@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ConvertKitError, type OcrLanguageCode } from "@convertkit/shared";
+import { CommaMdError, type OcrLanguageCode } from "@comma-md/shared";
 import { getWorkerEnv } from "../env.js";
 import { runSandboxedCommand } from "../security/sandbox.js";
 
@@ -28,7 +28,7 @@ export async function splitPdfIntoChunks(
     { cwd: jobDir, timeoutMs: env.JOB_TIMEOUT_MS },
   );
   if (res.exitCode !== 0) {
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "ENGINE_FAILED",
       `PDF chunk splitting failed: ${(res.stderr || res.stdout).slice(0, 240)}`,
       500,
@@ -80,13 +80,13 @@ export async function runOcrmypdf(options: {
   if (res.exitCode !== 0) {
     const combined = `${res.stderr}\n${res.stdout}`;
     if (/EncryptedPdfError|password/i.test(combined)) {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "ENCRYPTED_FILE",
         "Password-protected PDFs cannot be OCR'd.",
         422,
       );
     }
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "ENGINE_FAILED",
       `OCRmyPDF failed (${res.exitCode}): ${combined.slice(0, 280)}`,
       500,

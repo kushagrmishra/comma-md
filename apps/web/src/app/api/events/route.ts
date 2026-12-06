@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
-import { ConvertKitError, batchChannelName } from "@convertkit/shared";
-import { prisma } from "@convertkit/db";
+import { CommaMdError, batchChannelName } from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { resolveClientIdentity } from "@/lib/client-identity";
 import { handleApiError } from "@/lib/http";
 import { consumeRateLimitToken } from "@/lib/rate-limit";
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     await consumeRateLimitToken(`events:${identity.ipHash}`, 1);
     const batchId = req.nextUrl.searchParams.get("batchId");
     if (!batchId) {
-      throw new ConvertKitError("VALIDATION_ERROR", "Missing batchId.", 400);
+      throw new CommaMdError("VALIDATION_ERROR", "Missing batchId.", 400);
     }
 
     const batch = await prisma.batch.findUnique({
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
       select: { id: true, clientIdHash: true },
     });
     if (!batch || batch.clientIdHash !== identity.clientIdHash) {
-      throw new ConvertKitError("NOT_FOUND", "Batch not found.", 404);
+      throw new CommaMdError("NOT_FOUND", "Batch not found.", 404);
     }
 
     const channel = batchChannelName(batchId);

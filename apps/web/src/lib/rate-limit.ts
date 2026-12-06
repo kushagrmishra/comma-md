@@ -1,5 +1,5 @@
-import { ConvertKitError } from "@convertkit/shared";
-import { prisma } from "@convertkit/db";
+import { CommaMdError } from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { getEnv } from "./env";
 import { getRedis } from "./redis";
 
@@ -51,7 +51,7 @@ export async function consumeRateLimitToken(
   const raw = (await redis.eval(
     TOKEN_BUCKET_LUA,
     1,
-    `ck:rl:${bucketKey}`,
+    `comma-md:rl:${bucketKey}`,
     String(capacity),
     String(refillPerSec),
     String(Date.now()),
@@ -64,7 +64,7 @@ export async function consumeRateLimitToken(
   const retryAfter = Number(raw[2] ?? 1);
 
   if (!allowed) {
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "RATE_LIMITED",
       `Too many requests. Please retry in ${retryAfter}s.`,
       429,
@@ -91,7 +91,7 @@ export async function enforceClientConcurrencyCap(
   });
 
   if (activeCount + incomingCount > env.MAX_CONCURRENT_JOBS_PER_CLIENT) {
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "CONCURRENCY_LIMIT",
       `Fair-use limit reached: ${activeCount} active conversions running (max ${env.MAX_CONCURRENT_JOBS_PER_CLIENT} concurrent per session). Wait for active jobs to finish before queuing more.`,
       429,

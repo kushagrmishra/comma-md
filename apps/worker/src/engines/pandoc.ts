@@ -1,9 +1,9 @@
 import { readFile, writeFile } from "node:fs/promises";
 import {
-  ConvertKitError,
+  CommaMdError,
   type SourceFormat,
   type TargetFormat,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { getWorkerEnv } from "../env.js";
 import { sanitizeHtmlForConversion } from "../security/html-sanitize.js";
 import { runSandboxedCommand } from "../security/sandbox.js";
@@ -30,7 +30,7 @@ function mapPandocFormat(
     case "RST":
       return "rst";
     default:
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "CONVERSION_NOT_ALLOWED",
         `Format ${fmt} is not supported by Pandoc.`,
         400,
@@ -74,7 +74,7 @@ export async function convertViaPandoc(
   });
 
   if (res.exitCode !== 0) {
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "ENGINE_FAILED",
       `Pandoc failed (${res.exitCode}): ${(res.stderr || res.stdout).slice(0, 260)}`,
       500,

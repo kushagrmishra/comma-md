@@ -1,14 +1,14 @@
 import crypto from "node:crypto";
 import type { NextRequest } from "next/server";
 import {
-  ConvertKitError,
+  CommaMdError,
   InitUploadSchema,
   MAX_BATCH_FILES,
   MULTIPART_CHUNK_SIZE_BYTES,
   RETENTION_HOURS,
   sanitizeFilename,
-} from "@convertkit/shared";
-import { prisma } from "@convertkit/db";
+} from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { resolveClientIdentity } from "@/lib/client-identity";
 import { handleApiError, jsonOk } from "@/lib/http";
 import { logEvent } from "@/lib/logger";
@@ -44,10 +44,10 @@ export async function POST(req: NextRequest) {
         },
       });
       if (!existing || existing.clientIdHash !== identity.clientIdHash) {
-        throw new ConvertKitError("NOT_FOUND", "Batch not found.", 404);
+        throw new CommaMdError("NOT_FOUND", "Batch not found.", 404);
       }
       if (existing._count.files >= MAX_BATCH_FILES) {
-        throw new ConvertKitError(
+        throw new CommaMdError(
           "BATCH_LIMIT_EXCEEDED",
           `A batch can contain at most ${MAX_BATCH_FILES} files.`,
           400,

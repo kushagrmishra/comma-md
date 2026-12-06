@@ -4,26 +4,26 @@ import {
   QUEUE_NAMES,
   type ConvertJobData,
   type PreflightJobData,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { getEnv } from "./env";
 
 const globalForRedis = globalThis as unknown as {
-  ckRedis?: Redis;
-  ckPreflightQueue?: Queue<PreflightJobData>;
-  ckConvertQueue?: Queue<ConvertJobData>;
+  commaMdRedis?: Redis;
+  commaMdPreflightQueue?: Queue<PreflightJobData>;
+  commaMdConvertQueue?: Queue<ConvertJobData>;
 };
 
 export function getRedis(): Redis {
-  if (!globalForRedis.ckRedis) {
+  if (!globalForRedis.commaMdRedis) {
     const env = getEnv();
-    globalForRedis.ckRedis = new Redis(env.REDIS_URL, {
+    globalForRedis.commaMdRedis = new Redis(env.REDIS_URL, {
       maxRetriesPerRequest: null,
       enableReadyCheck: false,
       lazyConnect: true,
       tls: env.REDIS_URL.startsWith("rediss://") ? {} : undefined,
     });
   }
-  return globalForRedis.ckRedis;
+  return globalForRedis.commaMdRedis;
 }
 
 export function createRedisSubscriber(): Redis {
@@ -36,8 +36,8 @@ export function createRedisSubscriber(): Redis {
 }
 
 export function getPreflightQueue(): Queue<PreflightJobData> {
-  if (!globalForRedis.ckPreflightQueue) {
-    globalForRedis.ckPreflightQueue = new Queue<PreflightJobData>(
+  if (!globalForRedis.commaMdPreflightQueue) {
+    globalForRedis.commaMdPreflightQueue = new Queue<PreflightJobData>(
       QUEUE_NAMES.PREFLIGHT,
       {
         connection: getRedis(),
@@ -49,12 +49,12 @@ export function getPreflightQueue(): Queue<PreflightJobData> {
       },
     );
   }
-  return globalForRedis.ckPreflightQueue;
+  return globalForRedis.commaMdPreflightQueue;
 }
 
 export function getConvertQueue(): Queue<ConvertJobData> {
-  if (!globalForRedis.ckConvertQueue) {
-    globalForRedis.ckConvertQueue = new Queue<ConvertJobData>(
+  if (!globalForRedis.commaMdConvertQueue) {
+    globalForRedis.commaMdConvertQueue = new Queue<ConvertJobData>(
       QUEUE_NAMES.CONVERT,
       {
         connection: getRedis(),
@@ -70,5 +70,5 @@ export function getConvertQueue(): Queue<ConvertJobData> {
       },
     );
   }
-  return globalForRedis.ckConvertQueue;
+  return globalForRedis.commaMdConvertQueue;
 }

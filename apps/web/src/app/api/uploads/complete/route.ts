@@ -1,14 +1,14 @@
 import type { NextRequest } from "next/server";
 import {
   CompleteUploadSchema,
-  ConvertKitError,
+  CommaMdError,
   MAX_FILE_SIZE_BYTES,
   getAllowedTargets,
   getDefaultTargetForSource,
   getMimeTypeForFormat,
-  isConvertKitError,
-} from "@convertkit/shared";
-import { prisma } from "@convertkit/db";
+  isCommaMdError,
+} from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { resolveClientIdentity } from "@/lib/client-identity";
 import { handleApiError, jsonOk } from "@/lib/http";
 import { logEvent } from "@/lib/logger";
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!file || file.batch.clientIdHash !== identity.clientIdHash) {
-      throw new ConvertKitError("NOT_FOUND", "Upload record not found.", 404);
+      throw new CommaMdError("NOT_FOUND", "Upload record not found.", 404);
     }
 
     if (file.status === "UPLOADED" || file.status === "VALIDATED") {
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (file.status !== "INITIATED" || !file.uploadId) {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "UPLOAD_INCOMPLETE",
         "Upload cannot be completed from its current state.",
         409,
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
           errorMessage: "Uploaded file contains 0 bytes.",
         },
       });
-      throw new ConvertKitError("EMPTY_FILE", "Uploaded file is empty.", 400);
+      throw new CommaMdError("EMPTY_FILE", "Uploaded file is empty.", 400);
     }
 
     if (actualSizeBytes > MAX_FILE_SIZE_BYTES) {
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
           errorMessage: "Uploaded size exceeds the 500 MB limit.",
         },
       });
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "FILE_TOO_LARGE",
         "Uploaded size exceeds the 500 MB server limit.",
         413,
@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
       );
     } catch (validationErr) {
       await deleteS3Object(file.storageKey).catch(() => {});
-      const code = isConvertKitError(validationErr)
+      const code = isCommaMdError(validationErr)
         ? validationErr.code
         : "UNSUPPORTED_FORMAT";
       const message =

@@ -24,7 +24,7 @@ import {
   type OcrLanguageCode,
   type SourceFormat,
   type TargetFormat,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { formatBytes } from "@/lib/format-bytes";
 
 export interface WorkspaceFileItem {

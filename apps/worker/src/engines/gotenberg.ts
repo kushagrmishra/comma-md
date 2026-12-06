@@ -4,7 +4,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
-import { ConvertKitError } from "@convertkit/shared";
+import { CommaMdError } from "@comma-md/shared";
 import { getWorkerEnv } from "../env.js";
 import { sanitizeHtmlForConversion } from "../security/html-sanitize.js";
 
@@ -25,13 +25,13 @@ async function postMultipartToGotenberg(
   if (!res.ok) {
     const errText = await res.text().catch(() => "");
     if (/password|encrypted/i.test(errText)) {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "ENCRYPTED_FILE",
         "Password-protected or encrypted documents cannot be converted.",
         422,
       );
     }
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "ENGINE_FAILED",
       `Gotenberg failed (${res.status}): ${errText.slice(0, 300) || "conversion error"}`,
       500,
@@ -39,7 +39,7 @@ async function postMultipartToGotenberg(
   }
 
   if (!res.body) {
-    throw new ConvertKitError("ENGINE_FAILED", "Gotenberg returned an empty response.", 500);
+    throw new CommaMdError("ENGINE_FAILED", "Gotenberg returned an empty response.", 500);
   }
 
   const nodeStream = Readable.fromWeb(res.body as unknown as WebReadableStream<Uint8Array>);
@@ -47,7 +47,7 @@ async function postMultipartToGotenberg(
 
   const outStat = await stat(outputPath);
   if (outStat.size === 0) {
-    throw new ConvertKitError("ENGINE_FAILED", "Gotenberg generated an empty PDF.", 500);
+    throw new CommaMdError("ENGINE_FAILED", "Gotenberg generated an empty PDF.", 500);
   }
 }
 

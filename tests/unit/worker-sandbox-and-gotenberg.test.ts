@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ConvertKitError } from "@convertkit/shared";
+import { CommaMdError } from "@comma-md/shared";
 import { resetWorkerEnvCache } from "../../apps/worker/src/env.js";
 import {
   convertHtmlViaGotenberg,
@@ -24,7 +24,7 @@ describe("worker sandbox runner", () => {
     process.env.DATABASE_URL = "postgresql://secret";
     process.env.S3_SECRET_KEY = "super-secret-key";
 
-    const tmpDir = await makeWorkspaceTempDir("ck-sb-");
+    const tmpDir = await makeWorkspaceTempDir("md-sb-");
     try {
       const res = await runSandboxedCommand(
         process.execPath,
@@ -49,7 +49,7 @@ describe("worker sandbox runner", () => {
   });
 
   it("enforces hard timeout and rejects with ENGINE_TIMEOUT", async () => {
-    const tmpDir = await makeWorkspaceTempDir("ck-timeout-");
+    const tmpDir = await makeWorkspaceTempDir("md-timeout-");
     try {
       await expect(
         runSandboxedCommand(
@@ -59,7 +59,7 @@ describe("worker sandbox runner", () => {
         ),
       ).rejects.toMatchObject({
         code: "ENGINE_TIMEOUT",
-      } satisfies Partial<ConvertKitError>);
+      } satisfies Partial<CommaMdError>);
     } finally {
       await rm(tmpDir, { recursive: true, force: true });
     }
@@ -85,7 +85,7 @@ describe("gotenberg engine streaming", () => {
   });
 
   it("streams multipart upload to Gotenberg LibreOffice endpoint and writes PDF to disk", async () => {
-    const tmpDir = await makeWorkspaceTempDir("ck-gotenberg-");
+    const tmpDir = await makeWorkspaceTempDir("md-gotenberg-");
     const inputPath = path.join(tmpDir, "sample.docx");
     const outputPath = path.join(tmpDir, "output.pdf");
     await writeFile(inputPath, Buffer.from("PK\x03\x04dummy-docx"));
@@ -119,7 +119,7 @@ describe("gotenberg engine streaming", () => {
   });
 
   it("uses index.html for Gotenberg Chromium HTML endpoint and surfaces ENCRYPTED_FILE errors", async () => {
-    const tmpDir = await makeWorkspaceTempDir("ck-gotenberg-html-");
+    const tmpDir = await makeWorkspaceTempDir("md-gotenberg-html-");
     const inputPath = path.join(tmpDir, "page.html");
     const outputPath = path.join(tmpDir, "output.pdf");
     await writeFile(inputPath, "<html><body>Hello</body></html>");
@@ -142,7 +142,7 @@ describe("gotenberg engine streaming", () => {
         convertHtmlViaGotenberg(inputPath, outputPath),
       ).rejects.toMatchObject({
         code: "ENCRYPTED_FILE",
-      } satisfies Partial<ConvertKitError>);
+      } satisfies Partial<CommaMdError>);
       expect(uploadedFilename).toBe("index.html");
     } finally {
       await rm(tmpDir, { recursive: true, force: true });

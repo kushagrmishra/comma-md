@@ -1,6 +1,6 @@
 import { PassThrough, Readable } from "node:stream";
 import archiver from "archiver";
-import { sanitizeFilename } from "@convertkit/shared";
+import { sanitizeFilename } from "@comma-md/shared";
 
 export interface ZipStreamEntry {
   readonly outputName: string;

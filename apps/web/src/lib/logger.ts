@@ -7,7 +7,7 @@ export function logEvent(
 ): void {
   const payload = {
     ts: new Date().toISOString(),
-    service: "convertkit-web",
+    service: "comma-md-web",
     level,
     event,
     ...(meta ?? {}),

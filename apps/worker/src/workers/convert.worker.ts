@@ -1,17 +1,17 @@
 import path from "node:path";
 import { Worker } from "bullmq";
 import {
-  ConvertKitError,
+  CommaMdError,
   QUEUE_NAMES,
   buildOutputFilename,
   getConversionRoute,
   getExtensionForFormat,
   getMimeTypeForFormat,
-  isConvertKitError,
+  isCommaMdError,
   type ConvertJobData,
   type OcrChunkJobData,
   type OcrMergeJobData,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { getWorkerEnv } from "../env.js";
 import { convertLegacyOfficeToMarkdown } from "../engines/legacy-office.js";
 import {
@@ -44,7 +44,7 @@ export async function processConversionJob(data: ConvertJobData): Promise<void> 
     data.ocrEnabled,
   );
   if (!route) {
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "CONVERSION_NOT_ALLOWED",
       `Conversion ${data.sourceFormat} -> ${data.targetFormat} is not allowed.`,
       400,
@@ -140,11 +140,11 @@ export async function processConversionJob(data: ConvertJobData): Promise<void> 
         }
 
         const redis = getWorkerRedis();
-        await redis.hset(`ck:ocr:${data.jobId}`, {
+        await redis.hset(`comma-md:ocr:${data.jobId}`, {
           completed: "0",
           total: String(split.chunks.length),
         });
-        await redis.expire(`ck:ocr:${data.jobId}`, 3600 * 6);
+        await redis.expire(`comma-md:ocr:${data.jobId}`, 3600 * 6);
 
         const mergeData: OcrMergeJobData = {
           jobId: data.jobId,
@@ -260,7 +260,7 @@ export async function processConversionJob(data: ConvertJobData): Promise<void> 
     } else if (route.engine === "pptx-to-md") {
       await convertPptxToMarkdown(inputPath, outputPath, dir);
     } else {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "ENGINE_FAILED",
         `Unsupported engine "${route.engine}" for ${data.sourceFormat} -> MD.`,
         500,
@@ -326,7 +326,7 @@ export function startConvertWorker(): Worker<ConvertJobData> {
       try {
         await processConversionJob(job.data);
       } catch (err) {
-        const errorCode = isConvertKitError(err) ? err.code : "ENGINE_FAILED";
+        const errorCode = isCommaMdError(err) ? err.code : "ENGINE_FAILED";
         const errorMessage =
           err instanceof Error ? err.message : "Conversion failed.";
         await updateJobState({

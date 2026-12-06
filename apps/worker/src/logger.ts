@@ -7,7 +7,7 @@ export function logWorker(
 ): void {
   const line = JSON.stringify({
     ts: new Date().toISOString(),
-    service: "convertkit-worker",
+    service: "comma-md-worker",
     level,
     event,
     ...(meta ?? {}),

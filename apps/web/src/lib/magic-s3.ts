@@ -1,8 +1,8 @@
 import {
-  ConvertKitError,
+  CommaMdError,
   detectFormatFromBytes,
   type SourceFormat,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { readObjectRange } from "./s3";
 
 const HEADER_PROBE_BYTES = 65_536;
@@ -18,7 +18,7 @@ export async function validateUploadedObjectMagic(
   sanitizedFilename: string,
 ): Promise<SourceFormat> {
   if (totalSizeBytes <= 0) {
-    throw new ConvertKitError("EMPTY_FILE", "Uploaded file is empty (0 bytes).", 400);
+    throw new CommaMdError("EMPTY_FILE", "Uploaded file is empty (0 bytes).", 400);
   }
 
   const headEnd = Math.min(totalSizeBytes - 1, HEADER_PROBE_BYTES - 1);
@@ -43,20 +43,20 @@ export async function validateUploadedObjectMagic(
 
   switch (detection.reason) {
     case "MEDIA_NOT_ALLOWED":
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "MEDIA_NOT_ALLOWED",
         detection.detail ??
           "Photo and video files are not accepted; upload working document files only.",
         415,
       );
     case "ENCRYPTED_OFFICE":
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "ENCRYPTED_FILE",
         detection.detail ?? "Encrypted or legacy Office files are not supported.",
         422,
       );
     case "EXTENSION_MISMATCH":
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "MAGIC_BYTE_MISMATCH",
         detection.detail ?? "File content does not match its file extension.",
         422,
@@ -65,16 +65,16 @@ export async function validateUploadedObjectMagic(
     case "INVALID_BINARY":
     case "UNRECOGNIZED":
     case "NEEDS_ZIP_CENTRAL_DIR":
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "UNSUPPORTED_FORMAT",
         detection.detail ?? "Unsupported or unrecognized file format.",
         415,
       );
     case "EMPTY_BUFFER":
-      throw new ConvertKitError("EMPTY_FILE", "File is empty.", 400);
+      throw new CommaMdError("EMPTY_FILE", "File is empty.", 400);
     case "MATCHED":
     default:
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "UNSUPPORTED_FORMAT",
         detection.detail ?? "Unsupported or unrecognized file format.",
         415,

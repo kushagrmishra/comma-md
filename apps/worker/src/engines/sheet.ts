@@ -1,10 +1,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  ConvertKitError,
+  CommaMdError,
   type SourceFormat,
   type TargetFormat,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { getWorkerEnv } from "../env.js";
 import { runSandboxedCommand } from "../security/sandbox.js";
 
@@ -29,7 +29,7 @@ export async function convertSheetViaPython(
   );
 
   if (res.exitCode !== 0) {
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "ENGINE_FAILED",
       `Spreadsheet conversion failed: ${(res.stderr || res.stdout).slice(0, 260)}`,
       500,

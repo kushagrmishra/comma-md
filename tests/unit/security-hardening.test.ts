@@ -88,7 +88,7 @@ describe("security hardening", () => {
   });
 
   it("rejects password-protected DOCX, ODT manifest encryption, and encrypted OLE2 DOC", async () => {
-    const tmpDir = await makeWorkspaceTempDir("ck-sec-enc-");
+    const tmpDir = await makeWorkspaceTempDir("md-sec-enc-");
     const inspectPy = path.resolve(
       process.cwd(),
       "apps/worker/python/inspect_file.py",
@@ -164,7 +164,7 @@ describe("security hardening", () => {
   });
 
   it("blocks decompression zip bombs and XML entity bombs", async () => {
-    const tmpDir = await makeWorkspaceTempDir("ck-sec-bomb-");
+    const tmpDir = await makeWorkspaceTempDir("md-sec-bomb-");
     const inspectPy = path.resolve(
       process.cwd(),
       "apps/worker/python/inspect_file.py",
@@ -212,7 +212,7 @@ describe("security hardening", () => {
   });
 
   it("rejects corrupt ZIP archives and corrupt OLE2 DOC files with CORRUPT_FILE", async () => {
-    const tmpDir = await makeWorkspaceTempDir("ck-sec-corrupt-");
+    const tmpDir = await makeWorkspaceTempDir("md-sec-corrupt-");
     const inspectPy = path.resolve(
       process.cwd(),
       "apps/worker/python/inspect_file.py",

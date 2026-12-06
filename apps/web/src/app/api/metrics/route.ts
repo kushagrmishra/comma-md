@@ -1,7 +1,7 @@
 import { Queue } from "bullmq";
 import { NextResponse, type NextRequest } from "next/server";
-import { QUEUE_NAMES } from "@convertkit/shared";
-import { prisma } from "@convertkit/db";
+import { QUEUE_NAMES } from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { getRedis } from "@/lib/redis";
 
 export const runtime = "nodejs";
@@ -79,19 +79,19 @@ export async function GET(req: NextRequest) {
 
   if (req.nextUrl.searchParams.get("format") === "prometheus") {
     const lines: string[] = [
-      "# HELP convertkit_jobs_total Total conversion jobs by status",
-      "# TYPE convertkit_jobs_total counter",
-      `convertkit_jobs_total{status="done"} ${doneJobs}`,
-      `convertkit_jobs_total{status="failed"} ${failedJobs}`,
-      `convertkit_jobs_active ${activeJobs}`,
-      `convertkit_job_failure_rate ${failureRate.toFixed(4)}`,
-      `convertkit_job_duration_avg_ms ${avgDurationMs}`,
-      `convertkit_job_duration_p95_ms ${p95DurationMs}`,
+      "# HELP comma_md_jobs_total Total conversion jobs by status",
+      "# TYPE comma_md_jobs_total counter",
+      `comma_md_jobs_total{status="done"} ${doneJobs}`,
+      `comma_md_jobs_total{status="failed"} ${failedJobs}`,
+      `comma_md_jobs_active ${activeJobs}`,
+      `comma_md_job_failure_rate ${failureRate.toFixed(4)}`,
+      `comma_md_job_duration_avg_ms ${avgDurationMs}`,
+      `comma_md_job_duration_p95_ms ${p95DurationMs}`,
     ];
     for (const [name, counts] of Object.entries(queueDepth)) {
-      lines.push(`convertkit_queue_waiting{queue="${name}"} ${counts.waiting}`);
-      lines.push(`convertkit_queue_active{queue="${name}"} ${counts.active}`);
-      lines.push(`convertkit_queue_failed{queue="${name}"} ${counts.failed}`);
+      lines.push(`comma_md_queue_waiting{queue="${name}"} ${counts.waiting}`);
+      lines.push(`comma_md_queue_active{queue="${name}"} ${counts.active}`);
+      lines.push(`comma_md_queue_failed{queue="${name}"} ${counts.failed}`);
     }
     return new NextResponse(lines.join("\n") + "\n", {
       status: 200,

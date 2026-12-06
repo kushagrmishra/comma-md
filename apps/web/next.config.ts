@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: process.env.VERCEL === "1" ? undefined : "standalone",
-  transpilePackages: ["@convertkit/shared", "@convertkit/db"],
+  transpilePackages: ["@comma-md/shared", "@comma-md/db"],
   serverExternalPackages: ["bullmq", "ioredis", "archiver", "@prisma/client"],
   experimental: {
     serverActions: {

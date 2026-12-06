@@ -39,8 +39,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-pip \
   && rm -rf /var/lib/apt/lists/*
 
-RUN python3 -m venv /opt/convertkit-venv \
-  && /opt/convertkit-venv/bin/pip install --no-cache-dir \
+RUN python3 -m venv /opt/comma-md-venv \
+  && /opt/comma-md-venv/bin/pip install --no-cache-dir \
     openpyxl==3.1.5 \
     pikepdf==9.5.2 \
     python-docx==1.1.2 \
@@ -56,15 +56,15 @@ COPY packages/shared/package.json packages/shared/tsconfig.json ./packages/share
 COPY packages/db/package.json packages/db/tsconfig.json ./packages/db/
 COPY apps/worker/package.json apps/worker/tsconfig.json ./apps/worker/
 
-RUN CI=true pnpm install --frozen-lockfile --filter @convertkit/worker...
+RUN CI=true pnpm install --frozen-lockfile --filter @comma-md/worker...
 
 COPY packages/shared ./packages/shared
 COPY packages/db ./packages/db
 COPY apps/worker ./apps/worker
 
-RUN pnpm --filter @convertkit/shared build \
-  && pnpm --filter @convertkit/db build \
-  && pnpm --filter @convertkit/worker build
+RUN pnpm --filter @comma-md/shared build \
+  && pnpm --filter @comma-md/db build \
+  && pnpm --filter @comma-md/worker build
 
 # Drop root privileges for runtime execution
 RUN groupadd -g 10001 worker \
@@ -72,7 +72,7 @@ RUN groupadd -g 10001 worker \
   && mkdir -p /app/.data/worker-tmp \
   && chown -R worker:worker /app
 
-ENV PYTHON_BIN=/opt/convertkit-venv/bin/python3
+ENV PYTHON_BIN=/opt/comma-md-venv/bin/python3
 ENV NODE_ENV=production
 
 USER worker

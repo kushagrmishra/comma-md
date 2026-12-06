@@ -1,11 +1,11 @@
 import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as {
-  convertkitPrisma?: PrismaClient;
+  commaMdPrisma?: PrismaClient;
 };
 
 export const prisma: PrismaClient =
-  globalForPrisma.convertkitPrisma ??
+  globalForPrisma.commaMdPrisma ??
   new PrismaClient({
     log:
       process.env.NODE_ENV === "development"
@@ -14,7 +14,7 @@ export const prisma: PrismaClient =
   });
 
 if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.convertkitPrisma = prisma;
+  globalForPrisma.commaMdPrisma = prisma;
 }
 
 export * from "@prisma/client";

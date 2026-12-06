@@ -4,7 +4,7 @@ import {
   QUEUE_NAMES,
   type OcrChunkJobData,
   type OcrMergeJobData,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { getWorkerEnv } from "./env.js";
 
 let redisClient: Redis | null = null;

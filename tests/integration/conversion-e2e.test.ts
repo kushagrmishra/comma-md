@@ -1,10 +1,10 @@
 /**
- * Full-stack integration tests against the running ConvertKit stack (Web + Worker + Postgres + Redis + S3/MinIO).
- * Set CONVERTKIT_E2E_URL=http://127.0.0.1:3000 when running `docker compose up -d`.
+ * Full-stack integration tests against the running ,md stack (Web + Worker + Postgres + Redis + S3/MinIO).
+ * Set COMMA_MD_E2E_URL=http://127.0.0.1:3000 when running `docker compose up -d`.
  */
 import { describe, expect, it } from "vitest";
 
-const BASE_URL = process.env.CONVERTKIT_E2E_URL;
+const BASE_URL = process.env.COMMA_MD_E2E_URL ?? process.env.CONVERTKIT_E2E_URL;
 
 function extractCookie(setCookieHeader: string | null): string {
   if (!setCookieHeader) return "";
@@ -36,7 +36,7 @@ function buildMinimalTextPdf(text: string): Buffer {
   return Buffer.from(pdf, "utf8");
 }
 
-describe.skipIf(!BASE_URL)("ConvertKit E2E integration (live Docker stack)", () => {
+describe.skipIf(!BASE_URL)(",md E2E integration (live Docker stack)", () => {
   it("reports healthy backend dependencies", async () => {
     const res = await fetch(`${BASE_URL}/api/health`);
     expect(res.status).toBe(200);
@@ -92,17 +92,17 @@ describe.skipIf(!BASE_URL)("ConvertKit E2E integration (live Docker stack)", () 
       },
       {
         name: "page.html",
-        bytes: Buffer.from("<h1>Hello ConvertKit</h1><p>Converted to Markdown.</p>"),
+        bytes: Buffer.from("<h1>Hello ,md</h1><p>Converted to Markdown.</p>"),
         ocr: false,
       },
       {
         name: "guide.rst",
-        bytes: Buffer.from("ConvertKit Guide\n================\n\n- Bullet item\n"),
+        bytes: Buffer.from(",md Guide\n=========\n\n- Bullet item\n"),
         ocr: false,
       },
       {
         name: "scan.pdf",
-        bytes: buildMinimalTextPdf("ConvertKit OCR Markdown PDF"),
+        bytes: buildMinimalTextPdf(",md OCR Markdown PDF"),
         ocr: true,
       },
     ];

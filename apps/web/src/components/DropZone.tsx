@@ -8,7 +8,7 @@ import {
   MAX_FILE_SIZE_BYTES,
   isDisallowedMediaExtension,
   mapExtensionToFormat,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { formatBytes } from "@/lib/format-bytes";
 
 interface DropZoneProps {
@@ -245,7 +245,7 @@ export function DropZone({
           viewBox="0 0 200 120"
           className="pointer-events-none absolute -right-8 -bottom-6 h-32 w-48 opacity-75"
         >
-          <g filter="url(#ck-blotch-stain)">
+          <g filter="url(#md-blotch-stain)">
             <ellipse cx="140" cy="84" rx="48" ry="26" fill="var(--ink-stain)" />
           </g>
         </svg>
@@ -259,10 +259,10 @@ export function DropZone({
               isDragging ? "scale-115" : "scale-100"
             }`}
           >
-            <g filter="url(#ck-ink-bleed)">
+            <g filter="url(#md-ink-bleed)">
               <path
                 d="M41 9 C59 8, 72 24, 70 43 C68 62, 53 72, 36 70 C19 69, 9 54, 11 35 C13 18, 25 10, 41 9 Z"
-                fill="url(#ck-ink-halftone)"
+                fill="url(#md-ink-halftone)"
               />
             </g>
           </svg>

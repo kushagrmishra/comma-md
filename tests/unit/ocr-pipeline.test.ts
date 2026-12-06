@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ConvertKitError } from "@convertkit/shared";
+import { CommaMdError } from "@comma-md/shared";
 import { runSandboxedCommand } from "../../apps/worker/src/security/sandbox.js";
 
 const TEST_TMP_ROOT = path.resolve(process.cwd(), ".data", "test-tmp");
@@ -18,7 +18,7 @@ describe("OCR pipeline", () => {
   });
 
   it("invokes ocrmypdf with deskew, rotate-pages, language, and skip-text flags", async () => {
-    const tmpDir = await makeWorkspaceTempDir("ck-ocr-args-");
+    const tmpDir = await makeWorkspaceTempDir("md-ocr-args-");
     const binDir = path.join(tmpDir, "bin");
     await mkdir(binDir, { recursive: true });
     const argsLog = path.join(tmpDir, "args.json");
@@ -72,7 +72,7 @@ if (sidecarIdx !== -1) fs.writeFileSync(process.argv[sidecarIdx + 1], 'Extracted
   });
 
   it("maps EncryptedPdfError from ocrmypdf to ENCRYPTED_FILE", async () => {
-    const tmpDir = await makeWorkspaceTempDir("ck-ocr-enc-");
+    const tmpDir = await makeWorkspaceTempDir("md-ocr-enc-");
     const fakeOcrmypdf = path.join(tmpDir, "ocrmypdf");
     await writeFile(
       fakeOcrmypdf,
@@ -99,7 +99,7 @@ process.exit(8);
         }),
       ).rejects.toMatchObject({
         code: "ENCRYPTED_FILE",
-      } satisfies Partial<ConvertKitError>);
+      } satisfies Partial<CommaMdError>);
     } finally {
       delete process.env.OCRMYPDF_BIN;
       resetWorkerEnvCache();
@@ -108,7 +108,7 @@ process.exit(8);
   });
 
   it("runs real Tesseract OCR on rendered text PNG inside sandbox", async () => {
-    const tmpDir = await makeWorkspaceTempDir("ck-tess-real-");
+    const tmpDir = await makeWorkspaceTempDir("md-tess-real-");
     try {
       // Generate PNG containing clear black text on white background via worker's sharp
       const imgPath = path.join(tmpDir, "ocr-test.png");
@@ -116,7 +116,7 @@ process.exit(8);
         const sharp = require('./apps/worker/node_modules/sharp');
         const svg = '<svg width="420" height="120" xmlns="http://www.w3.org/2000/svg">' +
           '<rect width="100%" height="100%" fill="white"/>' +
-          '<text x="24" y="74" font-family="sans-serif" font-size="42" fill="black">CONVERTKIT 2026</text>' +
+          '<text x="24" y="74" font-family="sans-serif" font-size="42" fill="black">COMMA MD 2026</text>' +
           '</svg>';
         sharp(Buffer.from(svg)).png().toFile(${JSON.stringify(imgPath)}).then(() => process.exit(0));
       `;
@@ -132,7 +132,7 @@ process.exit(8);
         { cwd: tmpDir, timeoutMs: 15_000 },
       );
       expect(tessRes.exitCode).toBe(0);
-      expect(tessRes.stdout.toUpperCase()).toContain("CONVERTKIT");
+      expect(tessRes.stdout.toUpperCase()).toContain("COMMA MD");
       expect(tessRes.stdout).toContain("2026");
     } finally {
       await rm(tmpDir, { recursive: true, force: true });

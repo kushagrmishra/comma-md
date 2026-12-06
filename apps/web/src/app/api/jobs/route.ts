@@ -1,13 +1,13 @@
 import crypto from "node:crypto";
 import type { NextRequest } from "next/server";
 import {
-  ConvertKitError,
+  CommaMdError,
   CreateJobsBatchSchema,
   RETENTION_HOURS,
   SourceFormatSchema,
   validateConversionPair,
-} from "@convertkit/shared";
-import { prisma } from "@convertkit/db";
+} from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { resolveClientIdentity } from "@/lib/client-identity";
 import { handleApiError, jsonOk } from "@/lib/http";
 import { logEvent } from "@/lib/logger";
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       include: { files: true },
     });
     if (!batch || batch.clientIdHash !== identity.clientIdHash) {
-      throw new ConvertKitError("NOT_FOUND", "Batch not found.", 404);
+      throw new CommaMdError("NOT_FOUND", "Batch not found.", 404);
     }
 
     await enforceClientConcurrencyCap(
@@ -49,21 +49,21 @@ export async function POST(req: NextRequest) {
     const validatedPayloads = parsed.items.map((item) => {
       const file = fileMap.get(item.fileId);
       if (!file) {
-        throw new ConvertKitError(
+        throw new CommaMdError(
           "NOT_FOUND",
           `File ${item.fileId} does not belong to this batch.`,
           404,
         );
       }
       if (file.status !== "UPLOADED" && file.status !== "VALIDATED") {
-        throw new ConvertKitError(
+        throw new CommaMdError(
           "UPLOAD_INCOMPLETE",
           `File "${file.sanitizedName}" is not ready for conversion (status: ${file.status}).`,
           409,
         );
       }
       if (!file.detectedFormat) {
-        throw new ConvertKitError(
+        throw new CommaMdError(
           "UNSUPPORTED_FORMAT",
           `File "${file.sanitizedName}" has no verified format.`,
           422,
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
         item.ocrEnabled,
       );
       if (!check.ok) {
-        throw new ConvertKitError("CONVERSION_NOT_ALLOWED", check.message, 400);
+        throw new CommaMdError("CONVERSION_NOT_ALLOWED", check.message, 400);
       }
 
       return {
@@ -160,7 +160,7 @@ export async function GET(req: NextRequest) {
     const identity = resolveClientIdentity(req);
     const batchId = req.nextUrl.searchParams.get("batchId");
     if (!batchId) {
-      throw new ConvertKitError("VALIDATION_ERROR", "Missing batchId.", 400);
+      throw new CommaMdError("VALIDATION_ERROR", "Missing batchId.", 400);
     }
 
     const batch = await prisma.batch.findUnique({
@@ -171,7 +171,7 @@ export async function GET(req: NextRequest) {
       },
     });
     if (!batch || batch.clientIdHash !== identity.clientIdHash) {
-      throw new ConvertKitError("NOT_FOUND", "Batch not found.", 404);
+      throw new CommaMdError("NOT_FOUND", "Batch not found.", 404);
     }
 
     const jobsWithUrls = await Promise.all(

@@ -5,10 +5,10 @@ import {
   MAX_BATCH_FILES,
   MAX_FILE_SIZE_BYTES,
   MULTIPART_CHUNK_SIZE_BYTES,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { createBatchZipNodeStream } from "../../apps/web/src/lib/zip-stream.js";
 
-const LIVE_URL = process.env.CONVERTKIT_E2E_URL;
+const LIVE_URL = process.env.COMMA_MD_E2E_URL ?? process.env.CONVERTKIT_E2E_URL;
 
 describe("30-file x large-file streaming load suite", () => {
   it("streams 30 x 10 MB (300 MB total) through ZIP archiver with bounded memory", async () => {

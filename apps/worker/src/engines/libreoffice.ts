@@ -1,11 +1,11 @@
 import { copyFile, mkdir, readdir } from "node:fs/promises";
 import path from "node:path";
 import {
-  ConvertKitError,
+  CommaMdError,
   getExtensionForFormat,
   type SourceFormat,
   type TargetFormat,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { getWorkerEnv } from "../env.js";
 import { runSandboxedCommand } from "../security/sandbox.js";
 
@@ -52,13 +52,13 @@ export async function convertViaLibreOffice(
 
   if (res.exitCode !== 0) {
     if (/password|encrypted/i.test(res.stderr + res.stdout)) {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "ENCRYPTED_FILE",
         "Password-protected file cannot be converted.",
         422,
       );
     }
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "ENGINE_FAILED",
       `LibreOffice conversion failed (${res.exitCode}): ${(res.stderr || res.stdout).slice(0, 260)}`,
       500,
@@ -70,7 +70,7 @@ export async function convertViaLibreOffice(
     f.toLowerCase().endsWith(`.${targetExt.toLowerCase()}`),
   );
   if (!expected) {
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "ENGINE_FAILED",
       `LibreOffice produced no .${targetExt} output file.`,
       500,

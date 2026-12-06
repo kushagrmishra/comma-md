@@ -1,8 +1,8 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { Worker } from "bullmq";
-import { prisma } from "@convertkit/db";
-import { QUEUE_NAMES } from "@convertkit/shared";
+import { prisma } from "@comma-md/db";
+import { QUEUE_NAMES } from "@comma-md/shared";
 import { getWorkerEnv, resolveWorkerTmpRoot } from "../env.js";
 import { logWorker } from "../logger.js";
 import { getCleanupQueue, getWorkerRedis } from "../redis.js";

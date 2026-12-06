@@ -1,5 +1,5 @@
 {
-  "name": "@convertkit/db",
+  "name": "@comma-md/db",
   "version": "1.0.0",
   "private": true,
   "type": "module",

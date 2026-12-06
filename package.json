@@ -1,5 +1,5 @@
 {
-  "name": "convertkit",
+  "name": "comma-md",
   "version": "1.0.0",
   "private": true,
   "packageManager": "pnpm@11.20.0",
@@ -7,8 +7,8 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @convertkit/web dev",
-    "dev:worker": "pnpm --filter @convertkit/worker dev",
+    "dev": "pnpm --filter @comma-md/web dev",
+    "dev:worker": "pnpm --filter @comma-md/worker dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
@@ -16,9 +16,9 @@
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
     "test:load": "vitest run tests/load",
-    "db:generate": "pnpm --filter @convertkit/db db:generate",
-    "db:push": "pnpm --filter @convertkit/db db:push",
-    "db:migrate": "pnpm --filter @convertkit/db db:migrate",
+    "db:generate": "pnpm --filter @comma-md/db db:generate",
+    "db:push": "pnpm --filter @comma-md/db db:push",
+    "db:migrate": "pnpm --filter @comma-md/db db:migrate",
     "docker:up": "docker-compose up -d --build",
     "docker:down": "docker-compose down"
   },

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { isConvertKitError } from "@convertkit/shared";
+import { isCommaMdError } from "@comma-md/shared";
 import { SESSION_COOKIE_NAME, type ClientIdentity } from "./client-identity";
 import { logEvent } from "./logger";
 
@@ -23,7 +23,7 @@ export function jsonOk<T>(
 }
 
 export function handleApiError(err: unknown, context?: string): NextResponse {
-  if (isConvertKitError(err)) {
+  if (isCommaMdError(err)) {
     return NextResponse.json(
       {
         error: {

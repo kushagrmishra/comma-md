@@ -1,5 +1,5 @@
 {
-  "name": "@convertkit/web",
+  "name": "@comma-md/web",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -16,8 +16,8 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.828.0",
     "@aws-sdk/s3-request-presigner": "^3.828.0",
-    "@convertkit/db": "workspace:*",
-    "@convertkit/shared": "workspace:*",
+    "@comma-md/db": "workspace:*",
+    "@comma-md/shared": "workspace:*",
     "@fontsource/archivo-black": "^5.3.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/space-grotesk": "^5.3.0",

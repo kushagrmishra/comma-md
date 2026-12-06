@@ -5,7 +5,7 @@ import {
   CONVERSION_MATRIX,
   SOURCE_FORMATS,
   type EngineId,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { formatTextFileAsMarkdown } from "../../apps/worker/src/engines/ocr.js";
 import { convertSheetViaPython } from "../../apps/worker/src/engines/sheet.js";
 
@@ -40,7 +40,7 @@ describe("working-file MD conversion matrix & engines", () => {
   });
 
   it("converts CSV -> GFM Markdown table escaping pipes and HTML", async () => {
-    const tmpDir = await makeWorkspaceTempDir("ck-sheet-md-");
+    const tmpDir = await makeWorkspaceTempDir("md-sheet-md-");
     try {
       const inputCsv = path.join(tmpDir, "data.csv");
       await writeFile(
@@ -63,7 +63,7 @@ describe("working-file MD conversion matrix & engines", () => {
   });
 
   it("formats multi-page OCR extracted text into structured Markdown pages", async () => {
-    const tmpDir = await makeWorkspaceTempDir("ck-ocr-md-");
+    const tmpDir = await makeWorkspaceTempDir("md-ocr-md-");
     try {
       const txtPath = path.join(tmpDir, "ocr.txt");
       const mdPath = path.join(tmpDir, "ocr.md");

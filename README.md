@@ -106,11 +106,11 @@ pnpm test:unit
 
 # Full-stack E2E integration tests (requires running Docker Compose stack)
 env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
-  CONVERTKIT_E2E_URL=http://127.0.0.1:3000 pnpm test:integration
+  COMMA_MD_E2E_URL=http://127.0.0.1:3000 pnpm test:integration
 
 # Load test (streams 30 x 10 MB through ZIP archiver + live 30-file stack stress)
 env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
-  CONVERTKIT_E2E_URL=http://127.0.0.1:3000 pnpm test:load
+  COMMA_MD_E2E_URL=http://127.0.0.1:3000 pnpm test:load
 ```
 
 ---
@@ -119,7 +119,7 @@ env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
 
 Because Vercel Serverless Functions enforce strict bundle size limits, read-only filesystems, 4.5 MB request body limits, and 10–60s execution timeouts, heavy native conversion engines (`LibreOffice`, `OCRmyPDF`, `Tesseract`, `Pandoc`, `Poppler`, `qpdf`, `BullMQ` workers) **cannot execute inside Vercel Functions**.
 
-Instead, ConvertKit splits cleanly across serverless web + stateless container worker:
+Instead, `,md` splits cleanly across serverless web + stateless container worker:
 
 1. **Database (`Neon` Serverless PostgreSQL)**
    - Create a Neon project and set `DATABASE_URL` (`postgresql://...?sslmode=require`).

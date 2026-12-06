@@ -1,11 +1,11 @@
 import type { JobStatus, OcrLanguageCode, SourceFormat, TargetFormat } from "./formats.js";
 
 export const QUEUE_NAMES = {
-  PREFLIGHT: "convertkit-preflight",
-  CONVERT: "convertkit-convert",
-  OCR_CHUNK: "convertkit-ocr-chunk",
-  OCR_MERGE: "convertkit-ocr-merge",
-  CLEANUP: "convertkit-cleanup",
+  PREFLIGHT: "comma-md-preflight",
+  CONVERT: "comma-md-convert",
+  OCR_CHUNK: "comma-md-ocr-chunk",
+  OCR_MERGE: "comma-md-ocr-merge",
+  CLEANUP: "comma-md-cleanup",
 } as const;
 
 export interface PreflightJobData {
@@ -79,5 +79,5 @@ export type RealtimeEvent =
     };
 
 export function batchChannelName(batchId: string): string {
-  return `convertkit:batch:${batchId}`;
+  return `comma-md:batch:${batchId}`;
 }

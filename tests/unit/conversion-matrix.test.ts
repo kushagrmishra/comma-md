@@ -8,7 +8,7 @@ import {
   getConversionRoute,
   getLossyWarning,
   isConversionAllowed,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 
 describe("conversion matrix (working files -> MD only)", () => {
   it("supports MD as the sole target format across all 14 working document formats", () => {

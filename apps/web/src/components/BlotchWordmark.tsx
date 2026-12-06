@@ -20,7 +20,7 @@ export function BlotchWordmark() {
         className="pointer-events-none absolute -inset-x-6 -top-4 h-[calc(100%+2rem)] w-[calc(100%+3rem)]"
         preserveAspectRatio="xMidYMid slice"
       >
-        <g filter="url(#ck-blotch-stain)">
+        <g filter="url(#md-blotch-stain)">
           <circle cx="110" cy="70" r="52" fill="var(--ink-stain)" />
           <ellipse cx="835" cy="245" rx="78" ry="42" fill="var(--ink-stain)" />
           <circle cx="495" cy="48" r="24" fill="var(--ink-stain)" />
@@ -74,13 +74,13 @@ export function BlotchWordmark() {
             aria-label=",md wet ink mark"
             className="h-auto w-full max-w-[330px] overflow-visible select-none"
           >
-            <g filter="url(#ck-wet-ink-pool)">
+            <g filter="url(#md-wet-ink-pool)">
               {/* Heavy wet-ink ",md" glyph with rounded pooling terminals */}
               <text
                 x="212"
                 y="142"
                 textAnchor="middle"
-                fill="url(#ck-ink-halftone)"
+                fill="url(#md-ink-halftone)"
                 stroke="var(--ink)"
                 strokeOpacity="0.84"
                 strokeWidth="5"
@@ -102,16 +102,16 @@ export function BlotchWordmark() {
                 cy="42"
                 rx="13"
                 ry="11"
-                fill="url(#ck-ink-halftone)"
+                fill="url(#md-ink-halftone)"
               />
               <ellipse
                 cx="248"
                 cy="146"
                 rx="24"
                 ry="7"
-                fill="url(#ck-ink-halftone)"
+                fill="url(#md-ink-halftone)"
               />
-              <circle cx="324" cy="145" r="10" fill="url(#ck-ink-halftone)" />
+              <circle cx="324" cy="145" r="10" fill="url(#md-ink-halftone)" />
             </g>
           </svg>
         </div>

@@ -1,13 +1,13 @@
 import type { NextRequest } from "next/server";
 import {
-  ConvertKitError,
+  CommaMdError,
   OcrLanguageSchema,
   RetryJobSchema,
   SourceFormatSchema,
   TargetFormatSchema,
   validateConversionPair,
-} from "@convertkit/shared";
-import { prisma } from "@convertkit/db";
+} from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { resolveClientIdentity } from "@/lib/client-identity";
 import { handleApiError, jsonOk } from "@/lib/http";
 import {
@@ -36,11 +36,11 @@ export async function POST(
     });
 
     if (!job || job.batch.clientIdHash !== identity.clientIdHash) {
-      throw new ConvertKitError("NOT_FOUND", "Conversion job not found.", 404);
+      throw new CommaMdError("NOT_FOUND", "Conversion job not found.", 404);
     }
 
     if (job.status === "QUEUED" || job.status === "PROCESSING") {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "VALIDATION_ERROR",
         "Job is already queued or processing.",
         409,
@@ -48,7 +48,7 @@ export async function POST(
     }
 
     if (job.sourceFile.status === "REJECTED" || job.sourceFile.status === "EXPIRED") {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "FILE_EXPIRED",
         "Source file is no longer available.",
         410,
@@ -68,7 +68,7 @@ export async function POST(
 
     const check = validateConversionPair(sourceFormat, targetFormat, ocrEnabled);
     if (!check.ok) {
-      throw new ConvertKitError("CONVERSION_NOT_ALLOWED", check.message, 400);
+      throw new CommaMdError("CONVERSION_NOT_ALLOWED", check.message, 400);
     }
 
     await prisma.conversionJob.update({

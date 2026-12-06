@@ -15,14 +15,14 @@ import type { Readable } from "node:stream";
 import { getEnv } from "./env";
 
 const globalForS3 = globalThis as unknown as {
-  ckS3Internal?: S3Client;
-  ckS3Signer?: S3Client;
+  commaMdS3Internal?: S3Client;
+  commaMdS3Signer?: S3Client;
 };
 
 export function getS3Internal(): S3Client {
-  if (!globalForS3.ckS3Internal) {
+  if (!globalForS3.commaMdS3Internal) {
     const env = getEnv();
-    globalForS3.ckS3Internal = new S3Client({
+    globalForS3.commaMdS3Internal = new S3Client({
       endpoint: env.S3_ENDPOINT,
       region: env.S3_REGION,
       forcePathStyle: env.S3_FORCE_PATH_STYLE,
@@ -32,13 +32,13 @@ export function getS3Internal(): S3Client {
       },
     });
   }
-  return globalForS3.ckS3Internal;
+  return globalForS3.commaMdS3Internal;
 }
 
 export function getS3PublicSigner(): S3Client {
-  if (!globalForS3.ckS3Signer) {
+  if (!globalForS3.commaMdS3Signer) {
     const env = getEnv();
-    globalForS3.ckS3Signer = new S3Client({
+    globalForS3.commaMdS3Signer = new S3Client({
       endpoint: env.S3_PUBLIC_ENDPOINT,
       region: env.S3_REGION,
       forcePathStyle: env.S3_FORCE_PATH_STYLE,
@@ -48,7 +48,7 @@ export function getS3PublicSigner(): S3Client {
       },
     });
   }
-  return globalForS3.ckS3Signer;
+  return globalForS3.commaMdS3Signer;
 }
 
 export async function createMultipartUpload(

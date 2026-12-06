@@ -4,14 +4,14 @@ const EnvSchema = z.object({
   DATABASE_URL: z
     .string()
     .min(1)
-    .default("postgresql://convertkit:convertkit_dev_pw@localhost:5432/convertkit?schema=public"),
+    .default("postgresql://comma_md:comma_md_dev_pw@localhost:5432/comma_md?schema=public"),
   REDIS_URL: z.string().min(1).default("redis://localhost:6379"),
   S3_ENDPOINT: z.string().url().default("http://localhost:9000"),
   S3_PUBLIC_ENDPOINT: z.string().url().default("http://localhost:9000"),
   S3_REGION: z.string().min(1).default("us-east-1"),
-  S3_BUCKET: z.string().min(1).default("convertkit"),
-  S3_ACCESS_KEY: z.string().min(1).default("convertkit_minio"),
-  S3_SECRET_KEY: z.string().min(1).default("convertkit_minio_secret"),
+  S3_BUCKET: z.string().min(1).default("comma-md"),
+  S3_ACCESS_KEY: z.string().min(1).default("comma_md_minio"),
+  S3_SECRET_KEY: z.string().min(1).default("comma_md_minio_secret"),
   S3_FORCE_PATH_STYLE: z
     .string()
     .optional()
@@ -25,7 +25,7 @@ const EnvSchema = z.object({
   CLIENT_SESSION_SECRET: z
     .string()
     .min(16)
-    .default("local-dev-session-secret-convertkit-2026"),
+    .default("local-dev-session-secret-comma-md-2026"),
 });
 
 export type ServerEnv = z.infer<typeof EnvSchema>;

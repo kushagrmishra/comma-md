@@ -1,9 +1,9 @@
-import { prisma } from "@convertkit/db";
+import { prisma } from "@comma-md/db";
 import {
   batchChannelName,
   type JobStatus,
   type RealtimeEvent,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { getPublisherRedis } from "./redis.js";
 
 export async function publishBatchEvent(event: RealtimeEvent): Promise<void> {

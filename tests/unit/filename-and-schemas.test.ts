@@ -7,7 +7,7 @@ import {
   buildOutputFilename,
   sanitizeFilename,
   validateConversionPair,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 
 describe("filename sanitization", () => {
   it("strips path traversal, control chars, and bidi overrides", () => {

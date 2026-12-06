@@ -19,7 +19,7 @@ import {
   type JobStatus,
   type OcrLanguageCode,
   type RealtimeEvent,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { abortRemoteUpload, uploadFileMultipart } from "@/lib/uploader";
 import { BlotchDefs } from "./BlotchDefs";
 import { BlotchWordmark } from "./BlotchWordmark";
@@ -37,7 +37,7 @@ async function readApiError(res: Response): Promise<string> {
 
 type BackendHealth = "loading" | "healthy" | "degraded" | "unhealthy";
 
-export function ConvertKitWorkspace() {
+export function CommaMdWorkspace() {
   const [darkMode, setDarkMode] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [health, setHealth] = useState<BackendHealth>("loading");

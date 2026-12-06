@@ -3,7 +3,7 @@ import {
   MULTIPART_CHUNK_SIZE_BYTES,
   type SourceFormat,
   type TargetFormat,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 
 export interface UploadInitResponse {
   readonly batchId: string;
@@ -40,7 +40,7 @@ interface StoredResumeState {
 }
 
 function resumeStorageKey(file: File): string {
-  return `ck_resume:${file.name}:${file.size}:${file.lastModified}`;
+  return `comma_md_resume:${file.name}:${file.size}:${file.lastModified}`;
 }
 
 function readResumeState(file: File): StoredResumeState | null {

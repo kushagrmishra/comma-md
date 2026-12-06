@@ -1,6 +1,6 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { ConvertKitError, type TargetFormat } from "@convertkit/shared";
+import { CommaMdError, type TargetFormat } from "@comma-md/shared";
 import { getWorkerEnv } from "../env.js";
 import { runSandboxedCommand } from "../security/sandbox.js";
 import { convertViaPandoc } from "./pandoc.js";
@@ -18,7 +18,7 @@ export async function convertPdfViaPoppler(
   const env = getWorkerEnv();
 
   if (targetFormat !== "MD") {
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "CONVERSION_NOT_ALLOWED",
       `Unsupported Poppler target ${targetFormat}.`,
       400,
@@ -62,7 +62,7 @@ export async function convertPdfViaPoppler(
     { cwd: jobDir, timeoutMs: env.JOB_TIMEOUT_MS },
   );
   if (txtRes.exitCode !== 0) {
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "ENGINE_FAILED",
       `PDF -> MD failed: ${(txtRes.stderr || txtRes.stdout).slice(0, 240)}`,
       500,

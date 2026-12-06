@@ -1,5 +1,5 @@
-import { ConvertKitWorkspace } from "@/components/ConvertKitWorkspace";
+import { CommaMdWorkspace } from "@/components/CommaMdWorkspace";
 
 export default function HomePage() {
-  return <ConvertKitWorkspace />;
+  return <CommaMdWorkspace />;
 }

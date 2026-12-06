@@ -2,10 +2,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  ConvertKitError,
+  CommaMdError,
   type ErrorCode,
   type SourceFormat,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { getWorkerEnv } from "../env.js";
 import { runSandboxedCommand } from "./sandbox.js";
 
@@ -60,7 +60,7 @@ export async function inspectDownloadedFile(
     );
 
     if (pyRes.exitCode !== 0 && !pyRes.stdout.trim()) {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "CORRUPT_FILE",
         `File inspection failed: ${pyRes.stderr.slice(0, 200)}`,
         422,
@@ -69,7 +69,7 @@ export async function inspectDownloadedFile(
 
     const parsed = JSON.parse(pyRes.stdout.trim()) as RawInspectResponse;
     if (!parsed.ok) {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         parsed.errorCode ?? "CORRUPT_FILE",
         parsed.errorMessage ?? "File validation failed.",
         422,
@@ -89,13 +89,13 @@ export async function inspectDownloadedFile(
       }).catch(() => null);
       if (infoRes && infoRes.exitCode !== 0) {
         if (/password|encrypted/i.test(infoRes.stderr)) {
-          throw new ConvertKitError(
+          throw new CommaMdError(
             "ENCRYPTED_FILE",
             "Password-protected PDFs are not supported.",
             422,
           );
         }
-        throw new ConvertKitError(
+        throw new CommaMdError(
           "CORRUPT_FILE",
           `PDF could not be parsed: ${infoRes.stderr.slice(0, 180)}`,
           422,
@@ -103,7 +103,7 @@ export async function inspectDownloadedFile(
       }
       if (infoRes) {
         if (/Encrypted:\s+yes/i.test(infoRes.stdout)) {
-          throw new ConvertKitError(
+          throw new CommaMdError(
             "ENCRYPTED_FILE",
             "Password-protected PDFs are not supported.",
             422,
@@ -117,7 +117,7 @@ export async function inspectDownloadedFile(
     }
 
     if (pageCount !== null && pageCount > env.MAX_PDF_PAGES) {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "PAGE_LIMIT_EXCEEDED",
         `PDF has ${pageCount} pages, exceeding the ${env.MAX_PDF_PAGES}-page safety cap.`,
         422,

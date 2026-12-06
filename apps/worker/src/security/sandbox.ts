@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { ConvertKitError } from "@convertkit/shared";
+import { CommaMdError } from "@comma-md/shared";
 import { resolveWorkerTmpRoot } from "../env.js";
 
 export interface SandboxRunOptions {
@@ -112,7 +112,7 @@ export async function runSandboxedCommand(
       if (settled) return;
       settled = true;
       reject(
-        new ConvertKitError(
+        new CommaMdError(
           "ENGINE_FAILED",
           `Failed to start conversion engine "${binary}": ${err.message}`,
           500,
@@ -126,7 +126,7 @@ export async function runSandboxedCommand(
       settled = true;
       if (timedOut) {
         reject(
-          new ConvertKitError(
+          new CommaMdError(
             "ENGINE_TIMEOUT",
             `Conversion process "${binary}" timed out after ${Math.round(options.timeoutMs / 1000)}s.`,
             504,

@@ -24,7 +24,7 @@ export const ERROR_CODES = [
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
-export class ConvertKitError extends Error {
+export class CommaMdError extends Error {
   public readonly code: ErrorCode;
   public readonly statusCode: number;
   public readonly details?: Record<string, unknown>;
@@ -36,13 +36,13 @@ export class ConvertKitError extends Error {
     details?: Record<string, unknown>,
   ) {
     super(message);
-    this.name = "ConvertKitError";
+    this.name = "CommaMdError";
     this.code = code;
     this.statusCode = statusCode;
     this.details = details;
   }
 }
 
-export function isConvertKitError(err: unknown): err is ConvertKitError {
-  return err instanceof ConvertKitError;
+export function isCommaMdError(err: unknown): err is CommaMdError {
+  return err instanceof CommaMdError;
 }

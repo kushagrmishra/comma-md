@@ -5,9 +5,9 @@ import {
   QUEUE_NAMES,
   buildOutputFilename,
   getMimeTypeForFormat,
-  isConvertKitError,
+  isCommaMdError,
   type OcrMergeJobData,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { formatTextFileAsMarkdown } from "../engines/ocr.js";
 import { getWorkerEnv } from "../env.js";
 import { logWorker } from "../logger.js";
@@ -124,7 +124,7 @@ export function startOcrMergeWorker(): Worker<OcrMergeJobData> {
           });
         });
       } catch (err) {
-        const errorCode = isConvertKitError(err) ? err.code : "ENGINE_FAILED";
+        const errorCode = isCommaMdError(err) ? err.code : "ENGINE_FAILED";
         const errorMessage =
           err instanceof Error ? err.message : "Failed merging OCR chunks.";
         await updateJobState({
@@ -140,7 +140,7 @@ export function startOcrMergeWorker(): Worker<OcrMergeJobData> {
         }).catch(() => {});
         throw err;
       } finally {
-        await redis.del(`ck:ocr:${data.jobId}`).catch(() => {});
+        await redis.del(`comma-md:ocr:${data.jobId}`).catch(() => {});
         for (let i = 0; i < data.chunkKeys.length; i += 1) {
           const outKey = data.chunkKeys[i];
           const inKey = `tmp-chunks/${data.jobId}/in-${i}.pdf`;

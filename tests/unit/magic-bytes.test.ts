@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectFormatFromBytes } from "@convertkit/shared";
+import { detectFormatFromBytes } from "@comma-md/shared";
 
 function makeZipLocalHeader(name: string, payload = ""): Uint8Array {
   const nameBytes = Buffer.from(name, "utf8");

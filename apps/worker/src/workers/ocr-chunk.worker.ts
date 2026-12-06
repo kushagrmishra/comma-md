@@ -1,11 +1,11 @@
 import path from "node:path";
 import { Worker } from "bullmq";
-import { prisma } from "@convertkit/db";
+import { prisma } from "@comma-md/db";
 import {
   QUEUE_NAMES,
-  isConvertKitError,
+  isCommaMdError,
   type OcrChunkJobData,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { runSinglePdfOcrToMarkdown } from "../engines/ocr.js";
 import { getWorkerEnv } from "../env.js";
 import { logWorker } from "../logger.js";
@@ -45,7 +45,7 @@ export function startOcrChunkWorker(): Worker<OcrChunkJobData> {
           );
 
           const completed = await redis.hincrby(
-            `ck:ocr:${data.parentJobId}`,
+            `comma-md:ocr:${data.parentJobId}`,
             "completed",
             1,
           );
@@ -84,7 +84,7 @@ export function startOcrChunkWorker(): Worker<OcrChunkJobData> {
     const maxAttempts = job.opts.attempts ?? 1;
     if (job.attemptsMade < maxAttempts) return;
 
-    const code = isConvertKitError(err) ? err.code : "ENGINE_FAILED";
+    const code = isCommaMdError(err) ? err.code : "ENGINE_FAILED";
     const msg = err instanceof Error ? err.message : "OCR chunk failed.";
     const parent = await prisma.conversionJob
       .update({

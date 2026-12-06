@@ -1,11 +1,11 @@
 import type { NextRequest } from "next/server";
 import {
-  ConvertKitError,
+  CommaMdError,
   MAX_FILE_SIZE_BYTES,
   MULTIPART_CHUNK_SIZE_BYTES,
   SignUploadPartsSchema,
-} from "@convertkit/shared";
-import { prisma } from "@convertkit/db";
+} from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { resolveClientIdentity } from "@/lib/client-identity";
 import { handleApiError, jsonOk } from "@/lib/http";
 import { consumeRateLimitToken } from "@/lib/rate-limit";
@@ -27,10 +27,10 @@ export async function POST(req: NextRequest) {
     });
 
     if (!file || file.batch.clientIdHash !== identity.clientIdHash) {
-      throw new ConvertKitError("NOT_FOUND", "Upload session not found.", 404);
+      throw new CommaMdError("NOT_FOUND", "Upload session not found.", 404);
     }
     if (file.status !== "INITIATED" || !file.uploadId) {
-      throw new ConvertKitError(
+      throw new CommaMdError(
         "UPLOAD_INCOMPLETE",
         "Upload session is no longer active.",
         409,
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     const maxParts = Math.ceil(MAX_FILE_SIZE_BYTES / MULTIPART_CHUNK_SIZE_BYTES);
     for (const partNum of parsed.partNumbers) {
       if (partNum > maxParts) {
-        throw new ConvertKitError(
+        throw new CommaMdError(
           "FILE_TOO_LARGE",
           `Part number ${partNum} exceeds maximum 500 MB upload limit.`,
           400,

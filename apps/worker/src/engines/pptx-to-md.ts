@@ -1,6 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ConvertKitError } from "@convertkit/shared";
+import { CommaMdError } from "@comma-md/shared";
 import { getWorkerEnv } from "../env.js";
 import { runSandboxedCommand } from "../security/sandbox.js";
 
@@ -22,7 +22,7 @@ export async function convertPptxToMarkdown(
     { cwd: jobDir, timeoutMs: env.JOB_TIMEOUT_MS },
   );
   if (res.exitCode !== 0) {
-    throw new ConvertKitError(
+    throw new CommaMdError(
       "ENGINE_FAILED",
       `PPTX -> MD extraction failed: ${(res.stderr || res.stdout).slice(0, 240)}`,
       500,

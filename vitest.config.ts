@@ -11,8 +11,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@convertkit/shared": path.resolve(__dirname, "packages/shared/src/index.ts"),
-      "@convertkit/db": path.resolve(__dirname, "packages/db/src/index.ts"),
+      "@comma-md/shared": path.resolve(__dirname, "packages/shared/src/index.ts"),
+      "@comma-md/db": path.resolve(__dirname, "packages/db/src/index.ts"),
     },
   },
 });

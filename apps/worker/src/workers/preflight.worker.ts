@@ -1,11 +1,11 @@
 import path from "node:path";
 import { Worker } from "bullmq";
-import { prisma } from "@convertkit/db";
+import { prisma } from "@comma-md/db";
 import {
   QUEUE_NAMES,
-  isConvertKitError,
+  isCommaMdError,
   type PreflightJobData,
-} from "@convertkit/shared";
+} from "@comma-md/shared";
 import { getWorkerEnv } from "../env.js";
 import { logWorker } from "../logger.js";
 import { publishBatchEvent } from "../progress.js";
@@ -51,7 +51,7 @@ export function startPreflightWorker(): Worker<PreflightJobData> {
             isLikelyScanned: result.isLikelyScanned,
           });
         } catch (err) {
-          const code = isConvertKitError(err) ? err.code : "CORRUPT_FILE";
+          const code = isCommaMdError(err) ? err.code : "CORRUPT_FILE";
           const message =
             err instanceof Error ? err.message : "File inspection failed.";
 
