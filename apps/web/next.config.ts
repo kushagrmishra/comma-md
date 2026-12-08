@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   output: process.env.VERCEL === "1" ? undefined : "standalone",
   transpilePackages: ["@comma-md/shared", "@comma-md/db"],
   serverExternalPackages: ["bullmq", "ioredis", "archiver", "@prisma/client"],
+  outputFileTracingIncludes: {
+    "/**": [
+      "../../node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**",
+      "../../node_modules/.pnpm/@prisma+client*/node_modules/@prisma/client/**",
+    ],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "2mb",
