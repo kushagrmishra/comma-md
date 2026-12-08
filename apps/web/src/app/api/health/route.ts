@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { buildServiceUrl } from "@comma-md/shared";
 import { prisma } from "@comma-md/db";
 import { getEnv } from "@/lib/env";
 import { getRedis } from "@/lib/redis";
@@ -6,6 +7,23 @@ import { checkS3Health } from "@/lib/s3";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+async function checkHttpHealth(
+  baseUrl: string,
+  unreachableLabel: string,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(buildServiceUrl(baseUrl, "/health"), {
+      signal: AbortSignal.timeout(2500),
+    });
+    return { ok: res.ok };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : unreachableLabel,
+    };
+  }
+}
 
 export async function GET() {
   const env = getEnv();
@@ -42,17 +60,17 @@ export async function GET() {
   }
 
   if (env.GOTENBERG_URL) {
-    try {
-      const res = await fetch(`${env.GOTENBERG_URL}/health`, {
-        signal: AbortSignal.timeout(2500),
-      });
-      checks.gotenberg = { ok: res.ok };
-    } catch (err) {
-      checks.gotenberg = {
-        ok: false,
-        error: err instanceof Error ? err.message : "Gotenberg unreachable",
-      };
-    }
+    checks.gotenberg = await checkHttpHealth(
+      env.GOTENBERG_URL,
+      "Gotenberg unreachable",
+    );
+  }
+
+  if (env.WORKER_URL) {
+    checks.worker = await checkHttpHealth(
+      env.WORKER_URL,
+      "Worker unreachable",
+    );
   }
 
   const coreOk = Boolean(

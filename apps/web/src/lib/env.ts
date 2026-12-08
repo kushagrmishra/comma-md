@@ -17,6 +17,7 @@ const EnvSchema = z.object({
     .optional()
     .transform((v) => v !== "false"),
   GOTENBERG_URL: z.string().url().optional(),
+  WORKER_URL: z.string().url().optional(),
   RETENTION_HOURS: z.coerce.number().int().positive().default(24),
   RATE_LIMIT_WINDOW_SEC: z.coerce.number().int().positive().default(60),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().positive().default(120),

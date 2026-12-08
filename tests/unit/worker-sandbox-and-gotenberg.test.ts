@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CommaMdError } from "@comma-md/shared";
+import { CommaMdError, buildServiceUrl } from "@comma-md/shared";
 import { resetWorkerEnvCache } from "../../apps/worker/src/env.js";
 import {
   convertHtmlViaGotenberg,
@@ -147,5 +147,17 @@ describe("gotenberg engine streaming", () => {
     } finally {
       await rm(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it("resolves service binding URLs with or without trailing slashes and path prefixes", () => {
+    expect(buildServiceUrl("http://gotenberg:3000", "/health")).toBe(
+      "http://gotenberg:3000/health",
+    );
+    expect(buildServiceUrl("http://gotenberg:3000/", "health")).toBe(
+      "http://gotenberg:3000/health",
+    );
+    expect(
+      buildServiceUrl("https://internal.vercel.app/gotenberg", "/forms/libreoffice/convert"),
+    ).toBe("https://internal.vercel.app/gotenberg/forms/libreoffice/convert");
   });
 });

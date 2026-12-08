@@ -134,13 +134,14 @@ Instead, `,md` splits cleanly across serverless web + stateless container worker
    - Create a private bucket with **no public listing**, **CORS allowing `PUT`/`GET` with `ExposeHeaders: ["ETag"]`**, and a **1-day (24h) object expiration rule**.
    - Set `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, and `S3_FORCE_PATH_STYLE`.
 
-4. **Frontend & API (`Vercel`)**
-   - Import the repo into Vercel with **Root Directory** set to `apps/web` (preconfigured via [`apps/web/vercel.json`](apps/web/vercel.json)).
-   - Configure `DATABASE_URL` (Neon), `REDIS_URL` (Upstash), `S3_*`, `CLIENT_SESSION_SECRET`, `NEXT_PUBLIC_APP_URL`, and `VERCEL=1` (automatically set by Vercel).
+4. **Frontend, API & Worker (`Vercel` via root [`vercel.json`](vercel.json))**
+   - Import the repo into Vercel with **Root Directory** left at the repository root (`.`), configured by [`vercel.json`](vercel.json) (`services.web` for Next.js + `services.worker` with `runtime: "container"`).
+   - Configure `DATABASE_URL` (Neon), `REDIS_URL` (Upstash), `S3_*`, `CLIENT_SESSION_SECRET`, `NEXT_PUBLIC_APP_URL`, `PORT=8080` (for the non-root worker container health endpoint), and `VERCEL=1` (automatically set by Vercel).
+   - `services.web` binds `services.worker` to `WORKER_URL` for private internal health checks (`/api/health`).
    - Note: `apps/web` automatically pairs SSE (`GET /api/batches/[batchId]/events`) with a 2.5s polling fallback so live progress stays resilient across Vercel serverless execution timeouts.
 
-5. **Worker (`apps/worker/Dockerfile` on Railway / Fly.io / Render / VPS)**
-   - Deploy [`apps/worker/Dockerfile`](apps/worker/Dockerfile) pointing to the **exact same** `DATABASE_URL` (Neon), `REDIS_URL` (Upstash), and `S3_*` bucket.
+5. **Worker (`apps/worker/Dockerfile` on Vercel Container Runtime or Railway / Fly.io / Render / VPS)**
+   - [`vercel.json`](vercel.json) configures `services.worker` as a private container service (`runtime: "container"`). Note that Vercel `services` containers are HTTP-driven and scale down when idle; for continuous always-on BullMQ background polling without HTTP traffic, run [`apps/worker/Dockerfile`](apps/worker/Dockerfile) on Railway / Fly.io / Render / VPS (or Vercel Daemons) pointing to the **exact same** `DATABASE_URL` (Neon), `REDIS_URL` (Upstash), and `S3_*` bucket.
    - Set `EPHEMERAL_DELETE_SOURCE="true"` to delete uploaded source files from object storage immediately after conversion completes (leaving only the `.md` result until the 24h auto-purge).
 
 ---

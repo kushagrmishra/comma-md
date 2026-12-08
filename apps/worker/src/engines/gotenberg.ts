@@ -4,7 +4,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
-import { CommaMdError } from "@comma-md/shared";
+import { CommaMdError, buildServiceUrl } from "@comma-md/shared";
 import { getWorkerEnv } from "../env.js";
 import { sanitizeHtmlForConversion } from "../security/html-sanitize.js";
 
@@ -15,7 +15,7 @@ async function postMultipartToGotenberg(
   timeoutMs: number,
 ): Promise<void> {
   const env = getWorkerEnv();
-  const url = `${env.GOTENBERG_URL}${endpointPath}`;
+  const url = buildServiceUrl(env.GOTENBERG_URL, endpointPath);
   const res = await fetch(url, {
     method: "POST",
     body: form,
