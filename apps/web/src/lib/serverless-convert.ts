@@ -16,10 +16,14 @@ import { deleteS3Object, putObjectBuffer, readObjectBuffer } from "./s3";
 
 const SERVERLESS_SUPPORTED_FORMATS = new Set<SourceFormat>([
   "DOCX",
+  "DOC",
   "XLSX",
   "XLS",
   "CSV",
   "PPTX",
+  "PPT",
+  "ODT",
+  "RTF",
   "HTML",
   "TXT",
   "RST",
@@ -214,6 +218,272 @@ async function convertPdfBuffer(buffer: Buffer): Promise<string> {
     .trim();
 }
 
+async function convertOdtBuffer(buffer: Buffer): Promise<string> {
+  const zip = await JSZip.loadAsync(buffer);
+  const contentFile = zip.file("content.xml");
+  if (!contentFile) {
+    throw new CommaMdError("ENGINE_FAILED", "Missing content.xml in ODT archive.", 422);
+  }
+  const xml = await contentFile.async("string");
+  const blocks: string[] = [];
+  const blockRegex = /<text:(h|p)\b([^>]*)>([\s\S]*?)<\/text:\1>/gi;
+  for (const match of xml.matchAll(blockRegex)) {
+    const tag = (match[1] ?? "p").toLowerCase();
+    const attrs = match[2] ?? "";
+    const inner = decodeXmlEntities(
+      (match[3] ?? "")
+        .replace(/<text:line-break\s*\/?>/gi, "\n")
+        .replace(/<text:tab\s*\/?>/gi, " ")
+        .replace(/<[^>]+>/g, ""),
+    )
+      .replace(/[ \t]+/g, " ")
+      .trim();
+    if (!inner) continue;
+    if (tag === "h") {
+      const levelMatch = attrs.match(/text:outline-level=["'](\d+)["']/i);
+      const level = Math.min(6, Math.max(1, Number(levelMatch?.[1] ?? 2)));
+      blocks.push(`${"#".repeat(level)} ${inner}`);
+    } else {
+      blocks.push(inner);
+    }
+  }
+  return blocks.join("\n\n").trim();
+}
+
+function convertRtfBuffer(buffer: Buffer): string {
+  const rtf = buffer.toString("latin1");
+  const skipDestinations = new Set([
+    "fonttbl",
+    "colortbl",
+    "stylesheet",
+    "info",
+    "pict",
+    "object",
+    "header",
+    "footer",
+    "headerl",
+    "headerr",
+    "headerf",
+    "footerl",
+    "footerr",
+    "footerf",
+    "fldinst",
+    "datafield",
+  ]);
+
+  let out = "";
+  const stack: Array<{ uc: number; skip: boolean }> = [];
+  let uc = 1;
+  let skip = false;
+  let i = 0;
+
+  while (i < rtf.length) {
+    const ch = rtf[i]!;
+    if (ch === "{") {
+      stack.push({ uc, skip });
+      if (rtf[i + 1] === "\\" && rtf[i + 2] === "*") {
+        skip = true;
+        i += 3;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === "}") {
+      const prev = stack.pop();
+      if (prev) {
+        uc = prev.uc;
+        skip = prev.skip;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === "\r" || ch === "\n") {
+      i += 1;
+      continue;
+    }
+    if (ch === "\\") {
+      const next = rtf[i + 1];
+      if (!next) break;
+      if (next === "\\" || next === "{" || next === "}") {
+        if (!skip) out += next;
+        i += 2;
+        continue;
+      }
+      if (next === "'") {
+        const hex = rtf.slice(i + 2, i + 4);
+        const code = Number.parseInt(hex, 16);
+        if (!skip && Number.isFinite(code)) {
+          out += String.fromCharCode(code);
+        }
+        i += 4;
+        continue;
+      }
+      if (next === "~") {
+        if (!skip) out += " ";
+        i += 2;
+        continue;
+      }
+      if (next === "-" || next === "_") {
+        if (!skip && next === "_") out += "-";
+        i += 2;
+        continue;
+      }
+      const ctrlMatch = rtf.slice(i + 1).match(/^([a-zA-Z]+)(-?\d+)? ?/);
+      if (ctrlMatch) {
+        const word = ctrlMatch[1]!;
+        const arg = ctrlMatch[2];
+        i += 1 + ctrlMatch[0].length;
+        if (skipDestinations.has(word)) {
+          skip = true;
+        } else if (word === "uc" && arg !== undefined) {
+          uc = Math.max(0, Number(arg));
+        } else if (word === "u" && arg !== undefined) {
+          let codePoint = Number(arg);
+          if (codePoint < 0) codePoint += 65536;
+          if (!skip) out += String.fromCharCode(codePoint);
+          // Skip fallback characters
+          let skipped = 0;
+          while (skipped < uc && i < rtf.length && rtf[i] !== "\\" && rtf[i] !== "{" && rtf[i] !== "}") {
+            i += 1;
+            skipped += 1;
+          }
+        } else if (!skip && (word === "par" || word === "line")) {
+          out += "\n\n";
+        } else if (!skip && word === "tab") {
+          out += "\t";
+        }
+        continue;
+      }
+      i += 2;
+      continue;
+    }
+    if (!skip) out += ch;
+    i += 1;
+  }
+
+  return out
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function extractReadableTextRuns(bytes: Uint8Array): string {
+  // Check if a file with .doc extension is actually RTF or HTML
+  const head = Buffer.from(bytes.slice(0, 64)).toString("latin1").trimStart();
+  if (head.startsWith("{\\rtf")) {
+    return convertRtfBuffer(Buffer.from(bytes));
+  }
+  if (head.toLowerCase().startsWith("<html") || head.toLowerCase().startsWith("<!doctype html")) {
+    return createTurndown().turndown(Buffer.from(bytes).toString("utf8")).trim();
+  }
+
+  // Extract clean UTF-16LE and ASCII runs from binary Word stream
+  const buf = Buffer.from(bytes);
+  const lines: string[] = [];
+  let current = "";
+  for (let i = 0; i + 1 < buf.length; i += 2) {
+    const code = buf.readUInt16LE(i);
+    if (code === 0x000d || code === 0x000a) {
+      if (current.trim().length >= 3) lines.push(current.trim());
+      current = "";
+    } else if (
+      (code >= 0x0020 && code <= 0x007e) ||
+      (code >= 0x00a0 && code <= 0x024f)
+    ) {
+      current += String.fromCharCode(code);
+    } else {
+      if (current.trim().length >= 4) lines.push(current.trim());
+      current = "";
+    }
+  }
+  if (current.trim().length >= 4) lines.push(current.trim());
+
+  if (lines.length > 0) {
+    return lines.join("\n\n").trim();
+  }
+
+  // Fallback ASCII runs
+  const asciiMatches = buf
+    .toString("latin1")
+    .replace(/\r/g, "\n")
+    .match(/[\x20-\x7E\n]{6,}/g);
+  return (asciiMatches ?? []).join("\n\n").trim();
+}
+
+function convertDocBuffer(buffer: Buffer): string {
+  try {
+    const cfb = XLSX.CFB.read(buffer, { type: "buffer" });
+    const wordEntry = XLSX.CFB.find(cfb, "/WordDocument");
+    if (wordEntry?.content) {
+      const text = extractReadableTextRuns(Uint8Array.from(wordEntry.content));
+      if (text) return text;
+    }
+  } catch {
+    // Fallback if .doc is RTF/HTML/plain text saved with .doc extension
+  }
+  const fallback = extractReadableTextRuns(buffer);
+  if (!fallback) {
+    throw new CommaMdError(
+      "ENGINE_FAILED",
+      "Could not extract text from legacy .doc binary.",
+      422,
+    );
+  }
+  return fallback;
+}
+
+function convertPptBuffer(buffer: Buffer): string {
+  const cfb = XLSX.CFB.read(buffer, { type: "buffer" });
+  const pptEntry = XLSX.CFB.find(cfb, "/PowerPoint Document");
+  if (!pptEntry?.content) {
+    throw new CommaMdError(
+      "ENGINE_FAILED",
+      "Missing PowerPoint Document stream in .ppt binary.",
+      422,
+    );
+  }
+
+  const stream = Buffer.from(pptEntry.content);
+  const chunks: string[] = [];
+  let offset = 0;
+
+  while (offset + 8 <= stream.length) {
+    const verAndInst = stream.readUInt16LE(offset);
+    const recVer = verAndInst & 0x0f;
+    const recType = stream.readUInt16LE(offset + 2);
+    const recLen = stream.readUInt32LE(offset + 4);
+    offset += 8;
+
+    if (recVer === 0x0f) {
+      // Container record: descend into children
+      continue;
+    }
+    if (offset + recLen > stream.length) break;
+
+    if (recType === 0x0fa0) {
+      // TextCharsAtom (UTF-16LE)
+      const text = stream
+        .subarray(offset, offset + recLen)
+        .toString("utf16le")
+        .replace(/[\r\x0b]+/g, "\n")
+        .trim();
+      if (text) chunks.push(text);
+    } else if (recType === 0x0fa8) {
+      // TextBytesAtom (Latin-1)
+      const text = stream
+        .subarray(offset, offset + recLen)
+        .toString("latin1")
+        .replace(/[\r\x0b]+/g, "\n")
+        .trim();
+      if (text) chunks.push(text);
+    }
+
+    offset += recLen;
+  }
+
+  return chunks.join("\n\n").trim();
+}
+
 export async function convertBufferToMarkdown(
   buffer: Buffer,
   sourceFormat: SourceFormat,
@@ -221,6 +491,8 @@ export async function convertBufferToMarkdown(
   switch (sourceFormat) {
     case "DOCX":
       return convertDocxBuffer(buffer);
+    case "DOC":
+      return convertDocBuffer(buffer);
     case "XLSX":
     case "XLS":
       return convertSpreadsheetBuffer(buffer, false);
@@ -228,6 +500,12 @@ export async function convertBufferToMarkdown(
       return convertSpreadsheetBuffer(buffer, true);
     case "PPTX":
       return convertPptxBuffer(buffer);
+    case "PPT":
+      return convertPptBuffer(buffer);
+    case "ODT":
+      return convertOdtBuffer(buffer);
+    case "RTF":
+      return convertRtfBuffer(buffer);
     case "HTML":
       return createTurndown().turndown(buffer.toString("utf8")).trim();
     case "TXT":

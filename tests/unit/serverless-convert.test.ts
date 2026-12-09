@@ -38,4 +38,30 @@ describe("serverless pure-JS converter", () => {
     expect(md).toContain("| Ada | 99 |");
     expect(md).toContain("| Grace | 100 |");
   });
+
+  it("converts ODT content.xml into Markdown headings and paragraphs", async () => {
+    const zip = new JSZip();
+    zip.file(
+      "content.xml",
+      `<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+        <office:body><office:text>
+          <text:h text:outline-level="1">Project Notes</text:h>
+          <text:p>Converted cleanly without binaries.</text:p>
+        </office:text></office:body>
+      </office:document-content>`,
+    );
+    const buf = await zip.generateAsync({ type: "nodebuffer" });
+    const md = await convertBufferToMarkdown(buf, "ODT");
+    expect(md).toBe("# Project Notes\n\nConverted cleanly without binaries.");
+  });
+
+  it("converts RTF into clean Markdown text", async () => {
+    const rtf = Buffer.from(
+      "{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}}\\pard Hello {\\b World}\\par Second line\\par}",
+      "latin1",
+    );
+    const md = await convertBufferToMarkdown(rtf, "RTF");
+    expect(md).toContain("Hello World");
+    expect(md).toContain("Second line");
+  });
 });
