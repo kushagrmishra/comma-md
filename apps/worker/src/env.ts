@@ -41,7 +41,7 @@ const WorkerEnvSchema = z.object({
   EPHEMERAL_DELETE_SOURCE: z
     .string()
     .optional()
-    .transform((v) => v === "true"),
+    .transform((v) => v !== "false"),
   LOCAL_TMP_DIR: z.string().min(1).default("./.data/worker-tmp"),
   PYTHON_BIN: z.string().min(1).default("python3"),
   LIBREOFFICE_BIN: z.string().min(1).default("soffice"),

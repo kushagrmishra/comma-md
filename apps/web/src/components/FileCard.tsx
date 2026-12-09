@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -77,6 +77,30 @@ export function FileCard({
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    if (
+      item.jobStatus !== "DONE" ||
+      !item.jobId ||
+      item.isZipOutput ||
+      previewText !== null
+    ) {
+      return;
+    }
+    let active = true;
+    fetch(`/api/jobs/${encodeURIComponent(item.jobId)}/preview`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { markdown?: string; truncated?: boolean } | null) => {
+        if (active && data?.markdown !== undefined) {
+          setPreviewText(data.markdown);
+          setPreviewTruncated(Boolean(data.truncated));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [item.jobStatus, item.jobId, item.isZipOutput, previewText]);
+
   const supportsOcr = item.detectedFormat
     ? FORMAT_METADATA[item.detectedFormat].supportsOcr
     : false;
@@ -123,21 +147,73 @@ export function FileCard({
 
   const handleCopyMarkdown = async () => {
     if (!item.jobId) return;
-    let md = previewText;
-    if (md === null) {
-      const res = await fetch(
-        `/api/jobs/${encodeURIComponent(item.jobId)}/preview`,
-      ).catch(() => null);
-      if (res?.ok) {
-        const data = (await res.json()) as { markdown: string };
-        md = data.markdown;
-        setPreviewText(md);
+
+    const copyTextFallback = (text: string): boolean => {
+      try {
+        const el = document.createElement("textarea");
+        el.value = text;
+        el.setAttribute("readonly", "");
+        el.style.position = "fixed";
+        el.style.opacity = "0";
+        document.body.appendChild(el);
+        el.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(el);
+        return ok;
+      } catch {
+        return false;
       }
-    }
-    if (md !== null) {
-      await navigator.clipboard.writeText(md);
+    };
+
+    try {
+      if (previewText !== null) {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(previewText);
+        } else if (!copyTextFallback(previewText)) {
+          return;
+        }
+      } else if (
+        typeof ClipboardItem !== "undefined" &&
+        navigator.clipboard?.write
+      ) {
+        const jobId = item.jobId;
+        const textPromise = fetch(
+          `/api/jobs/${encodeURIComponent(jobId)}/preview`,
+        )
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data: { markdown?: string; truncated?: boolean } | null) => {
+            const md = data?.markdown ?? "";
+            setPreviewText(md);
+            setPreviewTruncated(Boolean(data?.truncated));
+            return new Blob([md], { type: "text/plain" });
+          });
+        await navigator.clipboard.write([
+          new ClipboardItem({ "text/plain": textPromise }),
+        ]);
+      } else {
+        const res = await fetch(
+          `/api/jobs/${encodeURIComponent(item.jobId)}/preview`,
+        ).catch(() => null);
+        if (!res?.ok) return;
+        const data = (await res.json()) as {
+          markdown: string;
+          truncated?: boolean;
+        };
+        setPreviewText(data.markdown);
+        setPreviewTruncated(Boolean(data.truncated));
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(data.markdown);
+        } else if (!copyTextFallback(data.markdown)) {
+          return;
+        }
+      }
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
+    } catch {
+      if (previewText !== null && copyTextFallback(previewText)) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      }
     }
   };
 
@@ -410,6 +486,28 @@ export function FileCard({
 
       {previewOpen && (
         <div className="mt-3 rounded-xs border border-[var(--ink-line)] bg-[var(--paper)] p-3">
+          <div className="mb-2 flex items-center justify-between border-b border-[var(--ink-line)] pb-1.5">
+            <span className="font-mono-tech text-[11px] text-[var(--ink-soft)]">
+              markdown preview
+            </span>
+            {previewText !== null && (
+              <button
+                type="button"
+                onClick={() => void handleCopyMarkdown()}
+                className="ink-btn-secondary inline-flex items-center gap-1 rounded-xs px-2 py-0.5 text-[11px] font-medium"
+              >
+                {copied ? (
+                  <Check
+                    className="h-3 w-3 text-[var(--accent-forest)]"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Copy className="h-3 w-3" aria-hidden="true" />
+                )}
+                {copied ? "Copied" : "Copy .md"}
+              </button>
+            )}
+          </div>
           {previewLoading && (
             <div className="font-mono-tech flex items-center gap-2 text-xs text-[var(--ink-soft)]">
               <LoaderGooeyBlobs

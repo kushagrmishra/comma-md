@@ -8,6 +8,7 @@ import {
   isCommaMdError,
   type OcrMergeJobData,
 } from "@comma-md/shared";
+import { prisma } from "@comma-md/db";
 import { formatTextFileAsMarkdown } from "../engines/ocr.js";
 import { getWorkerEnv } from "../env.js";
 import { logWorker } from "../logger.js";
@@ -98,6 +99,18 @@ export function startOcrMergeWorker(): Worker<OcrMergeJobData> {
             outputKey,
             getMimeTypeForFormat("MD"),
           );
+
+          if (env.EPHEMERAL_DELETE_SOURCE) {
+            const srcFile = await prisma.uploadedFile
+              .findUnique({
+                where: { id: data.sourceFileId },
+                select: { storageKey: true },
+              })
+              .catch(() => null);
+            if (srcFile?.storageKey) {
+              await deleteWorkerS3Object(srcFile.storageKey).catch(() => {});
+            }
+          }
 
           const durationMs = Date.now() - data.startedAtMs;
           await updateJobState({
