@@ -392,9 +392,15 @@ export function CommaMdWorkspace() {
         jobs: Array<{
           jobId: string;
           sourceFileId: string;
-          status: "QUEUED";
+          status: JobStatus;
           progress: number;
           stage: string;
+          outputName?: string | null;
+          outputSizeBytes?: number | null;
+          isZipOutput?: boolean;
+          durationMs?: number | null;
+          errorCode?: string | null;
+          errorMessage?: string | null;
         }>;
       };
       const byFileId = new Map(data.jobs.map((j) => [j.sourceFileId, j]));
@@ -408,8 +414,12 @@ export function CommaMdWorkspace() {
             jobStatus: created.status,
             jobProgress: created.progress,
             jobStage: created.stage,
-            errorCode: undefined,
-            errorMessage: undefined,
+            outputName: created.outputName ?? undefined,
+            outputSizeBytes: created.outputSizeBytes ?? undefined,
+            isZipOutput: created.isZipOutput ?? false,
+            durationMs: created.durationMs ?? undefined,
+            errorCode: created.errorCode ?? undefined,
+            errorMessage: created.errorMessage ?? undefined,
           };
         }),
       );
@@ -449,14 +459,19 @@ export function CommaMdWorkspace() {
         if (!res.ok) {
           throw new Error(await readApiError(res));
         }
+        const retryData = (await res.json()) as {
+          status?: JobStatus;
+          progress?: number;
+          stage?: string;
+        };
         setItems((prev) =>
           prev.map((it) =>
             it.localId === localId
               ? {
                   ...it,
-                  jobStatus: "QUEUED",
-                  jobProgress: 0,
-                  jobStage: "queued",
+                  jobStatus: retryData.status ?? "QUEUED",
+                  jobProgress: retryData.progress ?? 0,
+                  jobStage: retryData.stage ?? "queued",
                   errorCode: undefined,
                   errorMessage: undefined,
                 }

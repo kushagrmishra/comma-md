@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import JSZip from "../../apps/web/node_modules/jszip";
+import { convertBufferToMarkdown } from "../../apps/web/src/lib/serverless-convert";
+
+describe("serverless pure-JS converter", () => {
+  it("converts PPTX slides and notes into Markdown", async () => {
+    const zip = new JSZip();
+    zip.file(
+      "ppt/slides/slide1.xml",
+      `<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+        <p:cSld><p:spTree><p:sp><p:txBody>
+          <a:p><a:r><a:t>Quarterly Review</a:t></a:r></a:p>
+          <a:p><a:r><a:t>Revenue grew 24%</a:t></a:r></a:p>
+        </p:txBody></p:sp></p:spTree></p:cSld>
+      </p:sld>`,
+    );
+    zip.file(
+      "ppt/notesSlides/notesSlide1.xml",
+      `<p:notes xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+        <p:cSld><p:spTree><p:sp><p:txBody>
+          <a:p><a:r><a:t>Mention APAC growth.</a:t></a:r></a:p>
+        </p:txBody></p:sp></p:spTree></p:cSld>
+      </p:notes>`,
+    );
+
+    const buf = await zip.generateAsync({ type: "nodebuffer" });
+    const md = await convertBufferToMarkdown(buf, "PPTX");
+    expect(md).toContain("## Slide 1");
+    expect(md).toContain("Quarterly Review");
+    expect(md).toContain("Revenue grew 24%");
+    expect(md).toContain("> Notes: Mention APAC growth.");
+  });
+
+  it("converts CSV into a Markdown table", async () => {
+    const csv = Buffer.from("name,score\nAda,99\nGrace,100\n", "utf8");
+    const md = await convertBufferToMarkdown(csv, "CSV");
+    expect(md).toContain("| name | score |");
+    expect(md).toContain("| Ada | 99 |");
+    expect(md).toContain("| Grace | 100 |");
+  });
+});

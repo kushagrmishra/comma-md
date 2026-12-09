@@ -109,6 +109,19 @@ function convertSpreadsheetBuffer(buffer: Buffer, isCsv: boolean): string {
   return sections.join("\n\n").trim();
 }
 
+function extractXmlParagraphs(xml: string): string[] {
+  return Array.from(xml.matchAll(/<(?:[a-z0-9_-]+:)?p\b[^>]*>([\s\S]*?)<\/(?:[a-z0-9_-]+:)?p>/gi))
+    .map((m) =>
+      Array.from(
+        (m[1] ?? "").matchAll(/<(?:[a-z0-9_-]+:)?t\b[^>]*>([\s\S]*?)<\/(?:[a-z0-9_-]+:)?t>/gi),
+      )
+        .map((t) => decodeXmlEntities(t[1] ?? ""))
+        .join("")
+        .trim(),
+    )
+    .filter(Boolean);
+}
+
 async function convertPptxBuffer(buffer: Buffer): Promise<string> {
   const zip = await JSZip.loadAsync(buffer);
   const slideEntries = Object.keys(zip.files)
@@ -119,23 +132,41 @@ async function convertPptxBuffer(buffer: Buffer): Promise<string> {
       return na - nb;
     });
 
+  if (slideEntries.length === 0) {
+    throw new CommaMdError(
+      "ENGINE_FAILED",
+      "No slides found inside PPTX archive.",
+      422,
+    );
+  }
+
   const sections: string[] = [];
   for (let i = 0; i < slideEntries.length; i += 1) {
     const entryName = slideEntries[i];
     if (!entryName) continue;
+    const slideNum = entryName.match(/slide(\d+)\.xml/i)?.[1] ?? String(i + 1);
     const xml = await zip.file(entryName)!.async("string");
-    const paragraphs = Array.from(xml.matchAll(/<a:p\b[^>]*>([\s\S]*?)<\/a:p>/g))
-      .map((m) =>
-        Array.from((m[1] ?? "").matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g))
-          .map((t) => decodeXmlEntities(t[1] ?? ""))
-          .join("")
-          .trim(),
-      )
-      .filter(Boolean);
+    const paragraphs = extractXmlParagraphs(xml);
 
+    const lines: string[] = [`## Slide ${i + 1}`];
     if (paragraphs.length > 0) {
-      sections.push(`## Slide ${i + 1}\n\n${paragraphs.join("\n\n")}`);
+      lines.push("", ...paragraphs);
+    } else {
+      lines.push("", "_(No extractable text on slide)_");
     }
+
+    const notesEntry = zip.file(`ppt/notesSlides/notesSlide${slideNum}.xml`);
+    if (notesEntry) {
+      const notesXml = await notesEntry.async("string");
+      const notesParas = extractXmlParagraphs(notesXml).filter(
+        (p) => p !== slideNum,
+      );
+      if (notesParas.length > 0) {
+        lines.push("", `> Notes: ${notesParas.join(" ")}`);
+      }
+    }
+
+    sections.push(lines.join("\n"));
   }
   return sections.join("\n\n").trim();
 }
