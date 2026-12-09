@@ -328,6 +328,9 @@ export function DropZone({
           max {MAX_BATCH_FILES} files · 500 mb each · no photos or videos ·
           24h auto-purge
         </p>
+        <p className="font-mono-tech mt-1.5 text-[11px] text-[var(--ink-soft)]">
+          do not add any file with personal information
+        </p>
 
         <input
           ref={fileInputRef}
