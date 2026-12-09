@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useId, useRef, useState } from "react";
 import { FolderOpen, UploadCloud } from "lucide-react";
 import { LoaderGooeyBlobs } from "./ui/loaders-gooey-blobs";
 import {
@@ -100,6 +100,7 @@ export function DropZone({
 }: DropZoneProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [isScanningFolder, setIsScanningFolder] = useState(false);
+  const personalInfoNoticeId = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -186,6 +187,7 @@ export function DropZone({
         role="button"
         tabIndex={disabled ? -1 : 0}
         aria-label="Drop working files or folders here, or press Enter to browse files"
+        aria-describedby={personalInfoNoticeId}
         onDragEnter={(e) => {
           e.preventDefault();
           if (!disabled) setIsDragging(true);
@@ -300,6 +302,7 @@ export function DropZone({
           <button
             type="button"
             disabled={disabled}
+            aria-describedby={personalInfoNoticeId}
             onClick={(e) => {
               e.stopPropagation();
               fileInputRef.current?.click();
@@ -313,6 +316,7 @@ export function DropZone({
           <button
             type="button"
             disabled={disabled}
+            aria-describedby={personalInfoNoticeId}
             onClick={(e) => {
               e.stopPropagation();
               folderInputRef.current?.click();
@@ -328,7 +332,10 @@ export function DropZone({
           max {MAX_BATCH_FILES} files · 500 mb each · no photos or videos ·
           source deleted right after conversion
         </p>
-        <p className="font-mono-tech mt-1.5 text-[11px] text-[var(--ink-soft)]">
+        <p
+          id={personalInfoNoticeId}
+          className="font-mono-tech mt-1.5 text-[11px] text-[var(--ink-soft)]"
+        >
           do not add any file with personal information
         </p>
 
