@@ -7,6 +7,7 @@ import {
   HeadBucketCommand,
   HeadObjectCommand,
   ListPartsCommand,
+  PutObjectCommand,
   S3Client,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
@@ -226,6 +227,39 @@ export async function deleteS3Object(key: string): Promise<void> {
       Key: key,
     }),
   );
+}
+
+export async function readObjectBuffer(key: string): Promise<Buffer> {
+  const env = getEnv();
+  const res = await getS3Internal().send(
+    new GetObjectCommand({
+      Bucket: env.S3_BUCKET,
+      Key: key,
+    }),
+  );
+  if (!res.Body) {
+    throw new Error(`Missing S3 body for key ${key}`);
+  }
+  const bytes = await res.Body.transformToByteArray();
+  return Buffer.from(bytes);
+}
+
+export async function putObjectBuffer(
+  key: string,
+  body: Buffer | string,
+  contentType: string,
+): Promise<number> {
+  const env = getEnv();
+  const payload = typeof body === "string" ? Buffer.from(body, "utf8") : body;
+  await getS3Internal().send(
+    new PutObjectCommand({
+      Bucket: env.S3_BUCKET,
+      Key: key,
+      Body: payload,
+      ContentType: contentType,
+    }),
+  );
+  return payload.byteLength;
 }
 
 export async function createSignedDownloadUrl(

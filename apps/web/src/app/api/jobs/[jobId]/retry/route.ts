@@ -14,7 +14,9 @@ import {
   consumeRateLimitToken,
   enforceClientConcurrencyCap,
 } from "@/lib/rate-limit";
+import { getEnv } from "@/lib/env";
 import { getConvertQueue } from "@/lib/redis";
+import { processServerlessConversionJob } from "@/lib/serverless-convert";
 
 export const runtime = "nodejs";
 
@@ -105,14 +107,20 @@ export async function POST(
           ocrLanguage,
         },
       );
+    } else if (!getEnv().WORKER_URL) {
+      await processServerlessConversionJob(job.id);
     }
+
+    const refreshed = await prisma.conversionJob.findUnique({
+      where: { id: job.id },
+    });
 
     return jsonOk(
       {
         jobId: job.id,
-        status: "QUEUED",
-        progress: 0,
-        stage: "queued",
+        status: refreshed?.status ?? "QUEUED",
+        progress: refreshed?.progress ?? 0,
+        stage: refreshed?.stage ?? "queued",
       },
       200,
       identity,

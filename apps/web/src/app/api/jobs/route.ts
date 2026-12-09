@@ -15,8 +15,10 @@ import {
   consumeRateLimitToken,
   enforceClientConcurrencyCap,
 } from "@/lib/rate-limit";
+import { getEnv } from "@/lib/env";
 import { getConvertQueue } from "@/lib/redis";
 import { createSignedDownloadUrl } from "@/lib/s3";
+import { processServerlessConversionJob } from "@/lib/serverless-convert";
 
 export const runtime = "nodejs";
 
@@ -128,7 +130,17 @@ export async function POST(req: NextRequest) {
           opts: { jobId: p.jobId },
         })),
       );
+    } else if (!getEnv().WORKER_URL) {
+      for (const p of validatedPayloads) {
+        await processServerlessConversionJob(p.jobId);
+      }
     }
+
+    const updatedJobs = await prisma.conversionJob.findMany({
+      where: { id: { in: validatedPayloads.map((p) => p.jobId) } },
+      orderBy: { createdAt: "asc" },
+    });
+    const byId = new Map(updatedJobs.map((j) => [j.id, j]));
 
     logEvent("info", "jobs.batch_enqueued", {
       batchId: batch.id,
@@ -138,16 +150,27 @@ export async function POST(req: NextRequest) {
     return jsonOk(
       {
         batchId: batch.id,
-        jobs: validatedPayloads.map((p) => ({
-          jobId: p.jobId,
-          sourceFileId: p.file.id,
-          targetFormat: p.targetFormat,
-          ocrEnabled: p.ocrEnabled,
-          ocrLanguage: p.ocrLanguage,
-          status: "QUEUED",
-          progress: 0,
-          stage: "queued",
-        })),
+        jobs: validatedPayloads.map((p) => {
+          const row = byId.get(p.jobId);
+          return {
+            jobId: p.jobId,
+            sourceFileId: p.file.id,
+            targetFormat: p.targetFormat,
+            ocrEnabled: p.ocrEnabled,
+            ocrLanguage: p.ocrLanguage,
+            status: row?.status ?? "QUEUED",
+            progress: row?.progress ?? 0,
+            stage: row?.stage ?? "queued",
+            outputName: row?.outputName ?? null,
+            outputSizeBytes: row?.outputSizeBytes
+              ? Number(row.outputSizeBytes)
+              : null,
+            isZipOutput: row?.isZipOutput ?? false,
+            durationMs: row?.durationMs ?? null,
+            errorCode: row?.errorCode ?? null,
+            errorMessage: row?.errorMessage ?? null,
+          };
+        }),
       },
       201,
       identity,
@@ -174,6 +197,20 @@ export async function GET(req: NextRequest) {
     });
     if (!batch || batch.clientIdHash !== identity.clientIdHash) {
       throw new CommaMdError("NOT_FOUND", "Batch not found.", 404);
+    }
+
+    if (!getEnv().REDIS_URL && !getEnv().WORKER_URL) {
+      const queuedJobs = batch.jobs.filter((j) => j.status === "QUEUED");
+      if (queuedJobs.length > 0) {
+        for (const qj of queuedJobs) {
+          await processServerlessConversionJob(qj.id);
+        }
+        const refreshed = await prisma.conversionJob.findMany({
+          where: { batchId },
+          orderBy: { createdAt: "asc" },
+        });
+        batch.jobs.splice(0, batch.jobs.length, ...refreshed);
+      }
     }
 
     const jobsWithUrls = await Promise.all(
