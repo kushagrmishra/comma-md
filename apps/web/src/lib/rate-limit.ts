@@ -38,6 +38,48 @@ redis.call("EXPIRE", key, ttl_sec)
 return {1, math.floor(tokens), 0}
 `;
 
+const memoryBuckets = new Map<
+  string,
+  { tokens: number; lastTs: number }
+>();
+
+function consumeRateLimitTokenMemory(
+  bucketKey: string,
+  capacity: number,
+  refillPerSec: number,
+  cost: number,
+): { remaining: number } {
+  const nowMs = Date.now();
+  const entry = memoryBuckets.get(bucketKey);
+  let tokens = entry
+    ? Math.min(
+        capacity,
+        entry.tokens + Math.max(0, (nowMs - entry.lastTs) / 1000) * refillPerSec,
+      )
+    : capacity;
+
+  if (tokens < cost) {
+    const retryAfter = Math.ceil(
+      (cost - tokens) / Math.max(refillPerSec, 0.001),
+    );
+    memoryBuckets.set(bucketKey, { tokens, lastTs: nowMs });
+    throw new CommaMdError(
+      "RATE_LIMITED",
+      `Too many requests. Please retry in ${retryAfter}s.`,
+      429,
+      { retryAfterSec: retryAfter },
+    );
+  }
+
+  tokens -= cost;
+  memoryBuckets.set(bucketKey, { tokens, lastTs: nowMs });
+  if (memoryBuckets.size > 5000) {
+    const oldestKey = memoryBuckets.keys().next().value;
+    if (oldestKey) memoryBuckets.delete(oldestKey);
+  }
+  return { remaining: Math.floor(tokens) };
+}
+
 export async function consumeRateLimitToken(
   bucketKey: string,
   cost = 1,
@@ -48,6 +90,10 @@ export async function consumeRateLimitToken(
   const ttlSec = Math.max(env.RATE_LIMIT_WINDOW_SEC * 2, 120);
 
   const redis = getRedis();
+  if (!redis) {
+    return consumeRateLimitTokenMemory(bucketKey, capacity, refillPerSec, cost);
+  }
+
   const raw = (await redis.eval(
     TOKEN_BUCKET_LUA,
     1,

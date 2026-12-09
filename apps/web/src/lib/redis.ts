@@ -13,9 +13,12 @@ const globalForRedis = globalThis as unknown as {
   commaMdConvertQueue?: Queue<ConvertJobData>;
 };
 
-export function getRedis(): Redis {
+export function getRedis(): Redis | null {
+  const env = getEnv();
+  if (!env.REDIS_URL) {
+    return null;
+  }
   if (!globalForRedis.commaMdRedis) {
-    const env = getEnv();
     globalForRedis.commaMdRedis = new Redis(env.REDIS_URL, {
       maxRetriesPerRequest: null,
       enableReadyCheck: false,
@@ -26,8 +29,11 @@ export function getRedis(): Redis {
   return globalForRedis.commaMdRedis;
 }
 
-export function createRedisSubscriber(): Redis {
+export function createRedisSubscriber(): Redis | null {
   const env = getEnv();
+  if (!env.REDIS_URL) {
+    return null;
+  }
   return new Redis(env.REDIS_URL, {
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
@@ -35,12 +41,14 @@ export function createRedisSubscriber(): Redis {
   });
 }
 
-export function getPreflightQueue(): Queue<PreflightJobData> {
+export function getPreflightQueue(): Queue<PreflightJobData> | null {
+  const redis = getRedis();
+  if (!redis) return null;
   if (!globalForRedis.commaMdPreflightQueue) {
     globalForRedis.commaMdPreflightQueue = new Queue<PreflightJobData>(
       QUEUE_NAMES.PREFLIGHT,
       {
-        connection: getRedis(),
+        connection: redis,
         defaultJobOptions: {
           removeOnComplete: 500,
           removeOnFail: 500,
@@ -52,12 +60,14 @@ export function getPreflightQueue(): Queue<PreflightJobData> {
   return globalForRedis.commaMdPreflightQueue;
 }
 
-export function getConvertQueue(): Queue<ConvertJobData> {
+export function getConvertQueue(): Queue<ConvertJobData> | null {
+  const redis = getRedis();
+  if (!redis) return null;
   if (!globalForRedis.commaMdConvertQueue) {
     globalForRedis.commaMdConvertQueue = new Queue<ConvertJobData>(
       QUEUE_NAMES.CONVERT,
       {
-        connection: getRedis(),
+        connection: redis,
         defaultJobOptions: {
           removeOnComplete: 1000,
           removeOnFail: 1000,

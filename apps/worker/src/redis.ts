@@ -15,10 +15,11 @@ let cleanupQueue: Queue | null = null;
 export function getWorkerRedis(): Redis {
   if (!redisClient) {
     const env = getWorkerEnv();
-    redisClient = new Redis(env.REDIS_URL, {
+    const redisUrl = env.REDIS_URL ?? "redis://localhost:6379";
+    redisClient = new Redis(redisUrl, {
       maxRetriesPerRequest: null,
       enableReadyCheck: false,
-      tls: env.REDIS_URL.startsWith("rediss://") ? {} : undefined,
+      tls: redisUrl.startsWith("rediss://") ? {} : undefined,
     });
   }
   return redisClient;
@@ -27,10 +28,11 @@ export function getWorkerRedis(): Redis {
 export function getPublisherRedis(): Redis {
   if (!publisherClient) {
     const env = getWorkerEnv();
-    publisherClient = new Redis(env.REDIS_URL, {
+    const redisUrl = env.REDIS_URL ?? "redis://localhost:6379";
+    publisherClient = new Redis(redisUrl, {
       maxRetriesPerRequest: null,
       enableReadyCheck: false,
-      tls: env.REDIS_URL.startsWith("rediss://") ? {} : undefined,
+      tls: redisUrl.startsWith("rediss://") ? {} : undefined,
     });
   }
   return publisherClient;

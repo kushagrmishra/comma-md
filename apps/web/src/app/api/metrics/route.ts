@@ -21,26 +21,40 @@ export async function GET(req: NextRequest) {
     { waiting: number; active: number; delayed: number; failed: number }
   > = {};
 
-  for (const qName of queues) {
-    const q = new Queue(qName, { connection: redis });
-    try {
-      const counts = await q.getJobCounts(
-        "waiting",
-        "active",
-        "delayed",
-        "failed",
-      );
-      queueDepth[qName] = {
-        waiting: counts.waiting ?? 0,
-        active: counts.active ?? 0,
-        delayed: counts.delayed ?? 0,
-        failed: counts.failed ?? 0,
-      };
-    } catch {
-      queueDepth[qName] = { waiting: 0, active: 0, delayed: 0, failed: 0 };
-    } finally {
-      await q.close().catch(() => {});
+  if (redis) {
+    for (const qName of queues) {
+      const q = new Queue(qName, { connection: redis });
+      try {
+        const counts = await q.getJobCounts(
+          "waiting",
+          "active",
+          "delayed",
+          "failed",
+        );
+        queueDepth[qName] = {
+          waiting: counts.waiting ?? 0,
+          active: counts.active ?? 0,
+          delayed: counts.delayed ?? 0,
+          failed: counts.failed ?? 0,
+        };
+      } catch {
+        queueDepth[qName] = { waiting: 0, active: 0, delayed: 0, failed: 0 };
+      } finally {
+        await q.close().catch(() => {});
+      }
     }
+  } else {
+    const [waitingCount, activeCount, failedCount] = await Promise.all([
+      prisma.conversionJob.count({ where: { status: "QUEUED" } }).catch(() => 0),
+      prisma.conversionJob.count({ where: { status: "PROCESSING" } }).catch(() => 0),
+      prisma.conversionJob.count({ where: { status: "FAILED" } }).catch(() => 0),
+    ]);
+    queueDepth[QUEUE_NAMES.CONVERT] = {
+      waiting: waitingCount,
+      active: activeCount,
+      delayed: 0,
+      failed: failedCount,
+    };
   }
 
   const [totalJobs, doneJobs, failedJobs, activeJobs, durations] =

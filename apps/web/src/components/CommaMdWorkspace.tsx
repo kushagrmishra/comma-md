@@ -42,7 +42,6 @@ type BackendHealth = "loading" | "healthy" | "degraded" | "unhealthy";
 
 interface ServiceCheckMap {
   readonly postgres?: { readonly ok: boolean };
-  readonly redis?: { readonly ok: boolean };
   readonly storage?: { readonly ok: boolean };
 }
 
@@ -661,9 +660,9 @@ export function CommaMdWorkspace() {
               <span>
                 {healthChecks
                   ? healthChecks.postgres?.ok
-                    ? "Neon Postgres is connected. Connect your Redis queue (REDIS_URL) and S3/R2 object storage (S3_*) to process conversions."
-                    : "One or more backing services are unreachable. Check the service status below."
-                  : "Health endpoint (/api/health) did not return service status. Ensure DATABASE_URL, REDIS_URL, and S3_* environment variables are configured."}
+                    ? "Neon Postgres is connected. Add Neon Object Storage credentials (AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION) to enable file storage."
+                    : "Neon Postgres or Neon Object Storage is unreachable. Check your Neon environment variables."
+                  : "Health endpoint (/api/health) did not return service status. Ensure DATABASE_URL and Neon Object Storage (AWS_*) variables are configured."}
               </span>
             </div>
 
@@ -671,8 +670,10 @@ export function CommaMdWorkspace() {
               <div className="font-mono-tech flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
                 {[
                   { key: "neon postgres", ok: Boolean(healthChecks.postgres?.ok) },
-                  { key: "redis queue", ok: Boolean(healthChecks.redis?.ok) },
-                  { key: "s3/r2 storage", ok: Boolean(healthChecks.storage?.ok) },
+                  {
+                    key: "neon object storage",
+                    ok: Boolean(healthChecks.storage?.ok),
+                  },
                 ].map((svc) => (
                   <span
                     key={svc.key}

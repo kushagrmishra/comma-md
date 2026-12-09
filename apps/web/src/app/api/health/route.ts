@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { buildServiceUrl } from "@comma-md/shared";
 import { prisma } from "@comma-md/db";
 import { getEnv } from "@/lib/env";
-import { getRedis } from "@/lib/redis";
 import { checkS3Health } from "@/lib/s3";
 
 export const runtime = "nodejs";
@@ -68,29 +67,12 @@ export async function GET() {
     }
   };
 
-  const checkRedis = async () => {
-    if (isProd && isLocalhostUrl(env.REDIS_URL)) {
-      checks.redis = { ok: false, error: "REDIS_URL is not configured" };
-      return;
-    }
-    try {
-      const pong = await withTimeout(
-        getRedis().ping(),
-        2500,
-        "Redis health check timed out",
-      );
-      checks.redis = { ok: pong === "PONG" };
-    } catch (err) {
-      checks.redis = {
-        ok: false,
-        error: err instanceof Error ? err.message : "Redis error",
-      };
-    }
-  };
-
   const checkStorage = async () => {
     if (isProd && isLocalhostUrl(env.S3_ENDPOINT)) {
-      checks.storage = { ok: false, error: "S3_ENDPOINT is not configured" };
+      checks.storage = {
+        ok: false,
+        error: "Neon Object Storage / S3 endpoint is not configured",
+      };
       return;
     }
     try {
@@ -110,7 +92,6 @@ export async function GET() {
 
   await Promise.all([
     checkPostgres(),
-    checkRedis(),
     checkStorage(),
     ...(env.GOTENBERG_URL
       ? [
@@ -130,9 +111,7 @@ export async function GET() {
       : []),
   ]);
 
-  const coreOk = Boolean(
-    checks.postgres?.ok && checks.redis?.ok && checks.storage?.ok,
-  );
+  const coreOk = Boolean(checks.postgres?.ok && checks.storage?.ok);
   return NextResponse.json(
     {
       status: coreOk ? "healthy" : "unhealthy",

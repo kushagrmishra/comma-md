@@ -143,20 +143,23 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Trigger deep preflight inspection (bomb check, encryption check, page count, scanned PDF heuristic)
-    await getPreflightQueue()
-      .add(`preflight:${file.id}`, {
-        fileId: file.id,
-        batchId: file.batchId,
-        storageKey: file.storageKey,
-        detectedFormat,
-      })
-      .catch((queueErr) => {
-        logEvent("warn", "upload.preflight_enqueue_failed", {
+    // Trigger deep preflight inspection if BullMQ/Redis is configured; otherwise Postgres holds status="UPLOADED"
+    const preflightQueue = getPreflightQueue();
+    if (preflightQueue) {
+      await preflightQueue
+        .add(`preflight:${file.id}`, {
           fileId: file.id,
-          error: queueErr instanceof Error ? queueErr.message : String(queueErr),
+          batchId: file.batchId,
+          storageKey: file.storageKey,
+          detectedFormat,
+        })
+        .catch((queueErr) => {
+          logEvent("warn", "upload.preflight_enqueue_failed", {
+            fileId: file.id,
+            error: queueErr instanceof Error ? queueErr.message : String(queueErr),
+          });
         });
-      });
+    }
 
     logEvent("info", "upload.completed", {
       batchId: file.batchId,

@@ -89,20 +89,23 @@ export async function POST(
       },
     });
 
-    await getConvertQueue().add(
-      `convert:${job.id}:retry:${Date.now()}`,
-      {
-        jobId: job.id,
-        batchId: job.batchId,
-        sourceFileId: job.sourceFileId,
-        sourceKey: job.sourceFile.storageKey,
-        sourceFormat,
-        sanitizedName: job.sourceFile.sanitizedName,
-        targetFormat,
-        ocrEnabled,
-        ocrLanguage,
-      },
-    );
+    const queue = getConvertQueue();
+    if (queue) {
+      await queue.add(
+        `convert:${job.id}:retry:${Date.now()}`,
+        {
+          jobId: job.id,
+          batchId: job.batchId,
+          sourceFileId: job.sourceFileId,
+          sourceKey: job.sourceFile.storageKey,
+          sourceFormat,
+          sanitizedName: job.sourceFile.sanitizedName,
+          targetFormat,
+          ocrEnabled,
+          ocrLanguage,
+        },
+      );
+    }
 
     return jsonOk(
       {

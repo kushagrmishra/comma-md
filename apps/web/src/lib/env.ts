@@ -5,7 +5,7 @@ const EnvSchema = z.object({
     .string()
     .min(1)
     .default("postgresql://comma_md:comma_md_dev_pw@localhost:5432/comma_md?schema=public"),
-  REDIS_URL: z.string().min(1).default("redis://localhost:6379"),
+  REDIS_URL: z.string().min(1).optional(),
   S3_ENDPOINT: z.string().url().default("http://localhost:9000"),
   S3_PUBLIC_ENDPOINT: z.string().url().default("http://localhost:9000"),
   S3_REGION: z.string().min(1).default("us-east-1"),
@@ -46,11 +46,28 @@ export function getEnv(): ServerEnv {
       (rawKvUrl?.startsWith("redis://") || rawKvUrl?.startsWith("rediss://")
         ? rawKvUrl
         : undefined);
+    const awsEndpoint = process.env.AWS_ENDPOINT_URL_S3?.trim();
+    const s3Endpoint = process.env.S3_ENDPOINT?.trim() || awsEndpoint;
+    const s3PublicEndpoint =
+      process.env.S3_PUBLIC_ENDPOINT?.trim() || s3Endpoint;
+    const s3Region =
+      process.env.S3_REGION?.trim() || process.env.AWS_REGION?.trim();
+    const s3AccessKey =
+      process.env.S3_ACCESS_KEY?.trim() ||
+      process.env.AWS_ACCESS_KEY_ID?.trim();
+    const s3SecretKey =
+      process.env.S3_SECRET_KEY?.trim() ||
+      process.env.AWS_SECRET_ACCESS_KEY?.trim();
 
     cachedEnv = EnvSchema.parse({
       ...process.env,
       ...(rawDatabaseUrl ? { DATABASE_URL: rawDatabaseUrl } : {}),
       ...(rawRedisUrl ? { REDIS_URL: rawRedisUrl } : {}),
+      ...(s3Endpoint ? { S3_ENDPOINT: s3Endpoint } : {}),
+      ...(s3PublicEndpoint ? { S3_PUBLIC_ENDPOINT: s3PublicEndpoint } : {}),
+      ...(s3Region ? { S3_REGION: s3Region } : {}),
+      ...(s3AccessKey ? { S3_ACCESS_KEY: s3AccessKey } : {}),
+      ...(s3SecretKey ? { S3_SECRET_KEY: s3SecretKey } : {}),
     });
   }
   return cachedEnv;

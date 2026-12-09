@@ -110,23 +110,25 @@ export async function POST(req: NextRequest) {
     );
 
     const queue = getConvertQueue();
-    await queue.addBulk(
-      validatedPayloads.map((p) => ({
-        name: `convert:${p.jobId}`,
-        data: {
-          jobId: p.jobId,
-          batchId: batch.id,
-          sourceFileId: p.file.id,
-          sourceKey: p.file.storageKey,
-          sourceFormat: p.sourceFormat,
-          sanitizedName: p.file.sanitizedName,
-          targetFormat: p.targetFormat,
-          ocrEnabled: p.ocrEnabled,
-          ocrLanguage: p.ocrLanguage,
-        },
-        opts: { jobId: p.jobId },
-      })),
-    );
+    if (queue) {
+      await queue.addBulk(
+        validatedPayloads.map((p) => ({
+          name: `convert:${p.jobId}`,
+          data: {
+            jobId: p.jobId,
+            batchId: batch.id,
+            sourceFileId: p.file.id,
+            sourceKey: p.file.storageKey,
+            sourceFormat: p.sourceFormat,
+            sanitizedName: p.file.sanitizedName,
+            targetFormat: p.targetFormat,
+            ocrEnabled: p.ocrEnabled,
+            ocrLanguage: p.ocrLanguage,
+          },
+          opts: { jobId: p.jobId },
+        })),
+      );
+    }
 
     logEvent("info", "jobs.batch_enqueued", {
       batchId: batch.id,
