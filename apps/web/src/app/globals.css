@@ -35,7 +35,15 @@
   --accent-amber: #e29e4f;
 }
 
+html {
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
 body {
+  min-height: 100dvh;
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);

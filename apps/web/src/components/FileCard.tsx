@@ -9,13 +9,13 @@ import {
   Download,
   Eye,
   FileText,
-  Loader2,
   Play,
   RotateCcw,
   ScanText,
   Trash2,
   XCircle,
 } from "lucide-react";
+import { LoaderGooeyBlobs } from "./ui/loaders-gooey-blobs";
 import {
   FORMAT_METADATA,
   OCR_LANGUAGES,
@@ -144,8 +144,13 @@ export function FileCard({
   const statusStamp = () => {
     if (item.uploadState === "uploading") {
       return (
-        <span className="font-mono-tech inline-flex items-center gap-1 text-[11px] font-medium text-[var(--ink-soft)]">
-          <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+        <span className="font-mono-tech inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--ink-soft)]">
+          <LoaderGooeyBlobs
+            size={5}
+            duration={1.3}
+            color="var(--ink-soft)"
+            aria-label="Uploading"
+          />
           uploading {item.uploadProgress}%
         </span>
       );
@@ -167,8 +172,13 @@ export function FileCard({
     }
     if (item.jobStatus === "PROCESSING") {
       return (
-        <span className="font-mono-tech inline-flex items-center gap-1 text-[11px] font-medium text-[var(--ink)]">
-          <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+        <span className="font-mono-tech inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--ink)]">
+          <LoaderGooeyBlobs
+            size={5}
+            duration={1.2}
+            color="var(--ink)"
+            aria-label="Pressing file"
+          />
           pressing {item.jobProgress}%
         </span>
       );
@@ -232,7 +242,7 @@ export function FileCard({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
           {item.uploadState === "ready" && (
             <>
               {supportsOcr && (
@@ -401,9 +411,15 @@ export function FileCard({
       {previewOpen && (
         <div className="mt-3 rounded-xs border border-[var(--ink-line)] bg-[var(--paper)] p-3">
           {previewLoading && (
-            <p className="font-mono-tech text-xs text-[var(--ink-soft)]">
-              Loading Markdown preview...
-            </p>
+            <div className="font-mono-tech flex items-center gap-2 text-xs text-[var(--ink-soft)]">
+              <LoaderGooeyBlobs
+                size={6}
+                duration={1.4}
+                color="var(--ink-soft)"
+                aria-label="Loading preview"
+              />
+              <span>Loading Markdown preview...</span>
+            </div>
           )}
           {previewError && (
             <p className="font-mono-tech text-xs text-[var(--accent-vermilion)]">

@@ -11,19 +11,19 @@ export function BlotchWordmark() {
   return (
     <section
       aria-label=",md OCR Markdown Specimen"
-      className="animate-ink-settle relative pt-4 pb-2"
+      className="animate-ink-settle relative pt-2 pb-1 lg:pt-3 lg:pb-2"
     >
       {/* Ambient soft-edged ink stains soaking softly into paper stock */}
       <svg
         aria-hidden="true"
         viewBox="0 0 960 320"
-        className="pointer-events-none absolute -inset-x-6 -top-4 h-[calc(100%+2rem)] w-[calc(100%+3rem)]"
+        className="pointer-events-none absolute -inset-x-6 -top-4 h-[calc(100%+2rem)] w-[calc(100%+3rem)] opacity-55"
         preserveAspectRatio="xMidYMid slice"
       >
         <g filter="url(#md-blotch-stain)">
-          <circle cx="110" cy="70" r="52" fill="var(--ink-stain)" />
-          <ellipse cx="835" cy="245" rx="78" ry="42" fill="var(--ink-stain)" />
-          <circle cx="495" cy="48" r="24" fill="var(--ink-stain)" />
+          <circle cx="56" cy="52" r="44" fill="var(--ink-stain)" />
+          <ellipse cx="860" cy="252" rx="76" ry="38" fill="var(--ink-stain)" />
+          <circle cx="495" cy="46" r="20" fill="var(--ink-stain)" />
         </g>
       </svg>
 
@@ -38,9 +38,9 @@ export function BlotchWordmark() {
       </header>
 
       {/* Asymmetric two-column specimen band flanking heavy pooling ,md ink mark */}
-      <div className="relative z-10 mt-6 grid grid-cols-1 items-center gap-6 md:grid-cols-[1fr_minmax(240px,360px)_1fr] md:gap-8">
+      <div className="relative z-10 mt-5 grid grid-cols-1 items-center gap-6 md:grid-cols-[minmax(200px,1fr)_minmax(260px,360px)_minmax(200px,1fr)] md:gap-8 lg:mt-6 lg:grid-cols-[minmax(230px,1fr)_minmax(320px,420px)_minmax(230px,1fr)] lg:gap-12">
         {/* Left specimen column */}
-        <div className="space-y-4 text-left">
+        <div className="max-w-[270px] space-y-4 text-left md:justify-self-start">
           <div>
             <p className="text-lg leading-tight font-medium tracking-[-0.02em]">
               searchable
@@ -72,7 +72,7 @@ export function BlotchWordmark() {
             viewBox="0 0 420 190"
             role="img"
             aria-label=",md wet ink mark"
-            className="h-auto w-full max-w-[330px] overflow-visible select-none"
+            className="h-auto w-full max-w-[290px] overflow-visible select-none sm:max-w-[330px] lg:max-w-[370px]"
           >
             <g filter="url(#md-wet-ink-pool)">
               {/* Heavy wet-ink ",md" glyph with rounded pooling terminals */}
@@ -117,7 +117,7 @@ export function BlotchWordmark() {
         </div>
 
         {/* Right specimen column */}
-        <div className="space-y-4 text-left md:text-right">
+        <div className="max-w-[270px] space-y-4 text-left md:justify-self-end md:text-right">
           <div>
             <p className="text-lg leading-tight font-medium tracking-[-0.02em]">
               ephemeral

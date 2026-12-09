@@ -23,11 +23,14 @@
     "@fontsource/space-grotesk": "^5.3.0",
     "archiver": "^7.0.1",
     "bullmq": "^5.54.0",
+    "clsx": "^2.1.1",
     "ioredis": "^5.6.1",
     "lucide-react": "^0.511.0",
+    "motion": "^15.0.1",
     "next": "^15.3.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "tailwind-merge": "^3.7.3",
     "zod": "^3.25.32"
   },
   "devDependencies": {

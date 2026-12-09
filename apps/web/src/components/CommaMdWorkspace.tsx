@@ -5,7 +5,6 @@ import {
   Activity,
   AlertTriangle,
   Archive,
-  Loader2,
   Moon,
   Play,
   RotateCcw,
@@ -14,6 +13,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import {
   MAX_BATCH_FILES,
   type JobStatus,
@@ -25,6 +25,8 @@ import { BlotchDefs } from "./BlotchDefs";
 import { BlotchWordmark } from "./BlotchWordmark";
 import { DropZone } from "./DropZone";
 import { FileCard, type WorkspaceFileItem } from "./FileCard";
+import { PressLoadingScreen } from "./PressLoadingScreen";
+import { LoaderGooeyBlobs } from "./ui/loaders-gooey-blobs";
 
 async function readApiError(res: Response): Promise<string> {
   try {
@@ -45,6 +47,8 @@ export function CommaMdWorkspace() {
   const [items, setItems] = useState<WorkspaceFileItem[]>([]);
   const [banners, setBanners] = useState<string[]>([]);
   const [isSubmittingBatch, setIsSubmittingBatch] = useState(false);
+  const [showBootScreen, setShowBootScreen] = useState(true);
+  const [minBootDone, setMinBootDone] = useState(false);
 
   const abortControllersRef = useRef<Map<string, AbortController>>(new Map());
   const batchIdRef = useRef<string | undefined>(undefined);
@@ -56,6 +60,25 @@ export function CommaMdWorkspace() {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const minTimer = window.setTimeout(
+      () => setMinBootDone(true),
+      reducedMotion ? 120 : 520,
+    );
+    const maxTimer = window.setTimeout(() => setShowBootScreen(false), 950);
+    return () => {
+      window.clearTimeout(minTimer);
+      window.clearTimeout(maxTimer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (minBootDone && health !== "loading") {
+      setShowBootScreen(false);
+    }
+  }, [minBootDone, health]);
 
   useEffect(() => {
     setIsOnline(navigator.onLine);
@@ -485,15 +508,24 @@ export function CommaMdWorkspace() {
   );
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-[var(--paper)] text-[var(--ink)] transition-colors">
+    <div className="relative flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)] transition-colors">
       <BlotchDefs />
+      <AnimatePresence>
+        {showBootScreen && (
+          <PressLoadingScreen
+            key="press-boot-loader"
+            overlay
+            label="warming ocr markdown press..."
+          />
+        )}
+      </AnimatePresence>
       <div
         aria-hidden="true"
         className="paper-grain-overlay pointer-events-none fixed inset-0 z-0"
       />
 
       <header className="relative z-10 border-b border-[var(--ink-line)] bg-[var(--paper)]/90 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-2.5 sm:px-8 lg:px-10">
           <div className="font-mono-tech flex items-center gap-2 text-[11px] text-[var(--ink-soft)]">
             <span className="font-semibold text-[var(--ink)]">,md</span>
             <span>·</span>
@@ -512,7 +544,12 @@ export function CommaMdWorkspace() {
               }`}
             >
               {health === "loading" ? (
-                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                <LoaderGooeyBlobs
+                  size={5}
+                  duration={1.4}
+                  color="var(--ink-soft)"
+                  aria-label="Checking backend health"
+                />
               ) : (
                 <Activity className="h-3 w-3" aria-hidden="true" />
               )}
@@ -550,7 +587,14 @@ export function CommaMdWorkspace() {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-5 sm:px-8 sm:py-6 lg:px-10 lg:py-8">
+        <div
+          className={
+            items.length === 0
+              ? "my-auto w-full space-y-5 lg:space-y-6"
+              : "w-full space-y-5 lg:space-y-6"
+          }
+        >
         <BlotchWordmark />
 
         {!isOnline && (
@@ -632,14 +676,25 @@ export function CommaMdWorkspace() {
 
             <div className="flex flex-wrap items-center gap-2">
               {readyToConvert.length > 0 && (
-                <button
+                  <button
                   type="button"
                   disabled={isSubmittingBatch || !isOnline}
                   onClick={() => void enqueueItems(readyToConvert)}
                   className="ink-btn-primary inline-flex items-center gap-1.5 rounded-xs px-3.5 py-1.5 text-xs font-medium tracking-tight disabled:opacity-50"
                 >
-                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                  Convert All to .md ({readyToConvert.length})
+                  {isSubmittingBatch ? (
+                    <LoaderGooeyBlobs
+                      size={5}
+                      duration={1.2}
+                      color="var(--paper)"
+                      aria-label="Queuing batch"
+                    />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {isSubmittingBatch
+                    ? `Queuing (${readyToConvert.length})...`
+                    : `Convert All to .md (${readyToConvert.length})`}
                 </button>
               )}
 
@@ -701,9 +756,10 @@ export function CommaMdWorkspace() {
             </ul>
           )}
         </section>
+        </div>
 
-        <footer className="pt-4 pb-8 text-center">
-          <p className="mx-auto max-w-lg text-[11px] leading-relaxed text-[var(--ink-soft)]">
+        <footer className="mt-auto pt-6 pb-2 text-center">
+          <p className="mx-auto max-w-xl text-[11px] leading-relaxed text-[var(--ink-soft)]">
             Reading, extracting, simplifying — turning documents, spreadsheets,
             slide decks, e-books, and scanned pages into clean Markdown while
             leaving zero file contents behind in the database.

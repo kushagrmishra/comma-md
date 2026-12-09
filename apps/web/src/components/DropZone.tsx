@@ -2,6 +2,7 @@
 
 import React, { useCallback, useRef, useState } from "react";
 import { FolderOpen, UploadCloud } from "lucide-react";
+import { LoaderGooeyBlobs } from "./ui/loaders-gooey-blobs";
 import {
   FORMAT_METADATA,
   MAX_BATCH_FILES,
@@ -207,7 +208,7 @@ export function DropZone({
         onClick={() => {
           if (!disabled) fileInputRef.current?.click();
         }}
-        className={`relative flex flex-col items-center justify-center overflow-hidden rounded-xs border px-6 py-10 text-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--paper)] ${
+        className={`relative flex flex-col items-center justify-center overflow-hidden rounded-xs border px-6 py-9 text-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--paper)] sm:py-10 lg:px-12 lg:py-11 ${
           isDragging
             ? "border-[var(--ink)] bg-[var(--paper-pressed)]"
             : "border-dashed border-[var(--ink-line)] bg-[var(--paper-card)] hover:border-[var(--ink)]/50 hover:bg-[var(--paper-pressed)]/45"
@@ -266,10 +267,20 @@ export function DropZone({
               />
             </g>
           </svg>
-          <UploadCloud
-            className="relative z-10 h-5 w-5 text-[var(--paper)]"
-            aria-hidden="true"
-          />
+          {isScanningFolder ? (
+            <LoaderGooeyBlobs
+              size={7}
+              duration={1.2}
+              color="var(--paper)"
+              aria-label="Reading folder"
+              className="relative z-10"
+            />
+          ) : (
+            <UploadCloud
+              className="relative z-10 h-5 w-5 text-[var(--paper)]"
+              aria-hidden="true"
+            />
+          )}
         </div>
 
         <h2 className="text-lg font-semibold tracking-[-0.02em] sm:text-xl">
