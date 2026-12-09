@@ -15,7 +15,10 @@ try {
 }
 
 const nextConfig: NextConfig = {
-  output: process.env.VERCEL === "1" ? undefined : "standalone",
+  output:
+    process.env.VERCEL === "1" || process.env.NETLIFY === "true"
+      ? undefined
+      : "standalone",
   transpilePackages: ["@comma-md/shared", "@comma-md/db"],
   serverExternalPackages: ["bullmq", "ioredis", "archiver", "@prisma/client"],
   outputFileTracingIncludes: {

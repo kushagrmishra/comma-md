@@ -659,9 +659,11 @@ export function CommaMdWorkspace() {
                 aria-hidden="true"
               />
               <span>
-                {healthChecks?.postgres?.ok
-                  ? "Neon Postgres is connected. Connect your Redis queue (REDIS_URL) and S3/R2 object storage (S3_*) to process conversions."
-                  : "One or more backing services are unreachable. Check the service status below."}
+                {healthChecks
+                  ? healthChecks.postgres?.ok
+                    ? "Neon Postgres is connected. Connect your Redis queue (REDIS_URL) and S3/R2 object storage (S3_*) to process conversions."
+                    : "One or more backing services are unreachable. Check the service status below."
+                  : "Health endpoint (/api/health) did not return service status. Ensure DATABASE_URL, REDIS_URL, and S3_* environment variables are configured."}
               </span>
             </div>
 
