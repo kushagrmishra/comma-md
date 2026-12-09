@@ -100,7 +100,10 @@ export function CommaMdWorkspace() {
           setHealthChecks(json.checks ?? null);
         }
       } catch {
-        if (active) setHealth("unhealthy");
+        if (active) {
+          setHealth("unhealthy");
+          setHealthChecks(null);
+        }
       }
     };
     void pollHealth();
@@ -658,11 +661,22 @@ export function CommaMdWorkspace() {
                 aria-hidden="true"
               />
               <span>
-                {healthChecks
-                  ? healthChecks.postgres?.ok
-                    ? "Neon Postgres is connected. Add Neon Object Storage credentials (AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION) to enable file storage."
-                    : "Neon Postgres or Neon Object Storage is unreachable. Check your Neon environment variables."
-                  : "Health endpoint (/api/health) did not return service status. Ensure DATABASE_URL and Neon Object Storage (AWS_*) variables are configured."}
+                {(() => {
+                  if (!healthChecks) {
+                    return "Health endpoint (/api/health) did not return service status. Ensure DATABASE_URL and Neon Object Storage (AWS_*) variables are configured.";
+                  }
+                  const failedServices = [
+                    healthChecks.postgres?.ok === false ? "Neon Postgres" : null,
+                    healthChecks.storage?.ok === false
+                      ? "Neon Object Storage"
+                      : null,
+                  ].filter((s): s is string => s !== null);
+
+                  if (failedServices.length === 0) {
+                    return "One or more backing services are unreachable. Check the service status below.";
+                  }
+                  return `${failedServices.join(" and ")} ${failedServices.length === 1 ? "is" : "are"} unreachable. Check the service indicators below.`;
+                })()}
               </span>
             </div>
 

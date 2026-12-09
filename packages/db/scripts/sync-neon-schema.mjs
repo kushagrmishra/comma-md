@@ -20,11 +20,23 @@ const directUrl = (
   ""
 ).trim();
 
-if (
-  !directUrl ||
-  directUrl.includes("localhost") ||
-  directUrl.includes("127.0.0.1")
-) {
+function isLocalHostUrl(urlString) {
+  if (!urlString) return true;
+  try {
+    const { hostname } = new URL(urlString);
+    const normalized = hostname.toLowerCase();
+    return (
+      normalized === "localhost" ||
+      normalized === "127.0.0.1" ||
+      normalized === "::1" ||
+      normalized === "[::1]"
+    );
+  } catch {
+    return true;
+  }
+}
+
+if (isLocalHostUrl(directUrl)) {
   console.log(
     "[comma-md/db] No remote Neon DATABASE_URL detected during build; skipping automatic prisma db push.",
   );
@@ -50,7 +62,8 @@ const res = spawnSync(
 );
 
 if (res.status !== 0) {
-  console.warn(
-    `[comma-md/db] Warning: automatic prisma db push exited with code ${res.status}. Run 'pnpm db:push' if tables are not yet initialized.`,
+  console.error(
+    `[comma-md/db] Error: automatic prisma db push exited with code ${res.status ?? 1}.`,
   );
+  process.exit(res.status ?? 1);
 }
