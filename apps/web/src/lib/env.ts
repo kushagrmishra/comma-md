@@ -33,31 +33,42 @@ export type ServerEnv = z.infer<typeof EnvSchema>;
 
 let cachedEnv: ServerEnv | null = null;
 
+function cleanEnvValue(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  return trimmed.replace(/^["']|["']$/g, "").trim() || undefined;
+}
+
 export function getEnv(): ServerEnv {
   if (!cachedEnv) {
     const rawDatabaseUrl =
-      process.env.DATABASE_URL?.trim() ||
-      process.env.POSTGRES_PRISMA_URL?.trim() ||
-      process.env.POSTGRES_URL?.trim() ||
-      process.env.NEON_DATABASE_URL?.trim();
-    const rawKvUrl = process.env.KV_URL?.trim();
+      cleanEnvValue(process.env.DATABASE_URL) ||
+      cleanEnvValue(process.env.POSTGRES_PRISMA_URL) ||
+      cleanEnvValue(process.env.POSTGRES_URL) ||
+      cleanEnvValue(process.env.NEON_DATABASE_URL);
+    const rawKvUrl = cleanEnvValue(process.env.KV_URL);
     const rawRedisUrl =
-      process.env.REDIS_URL?.trim() ||
+      cleanEnvValue(process.env.REDIS_URL) ||
       (rawKvUrl?.startsWith("redis://") || rawKvUrl?.startsWith("rediss://")
         ? rawKvUrl
         : undefined);
-    const awsEndpoint = process.env.AWS_ENDPOINT_URL_S3?.trim();
-    const s3Endpoint = process.env.S3_ENDPOINT?.trim() || awsEndpoint;
+    const awsEndpoint = cleanEnvValue(process.env.AWS_ENDPOINT_URL_S3);
+    const s3Endpoint = cleanEnvValue(process.env.S3_ENDPOINT) || awsEndpoint;
     const s3PublicEndpoint =
-      process.env.S3_PUBLIC_ENDPOINT?.trim() || s3Endpoint;
+      cleanEnvValue(process.env.S3_PUBLIC_ENDPOINT) || s3Endpoint;
     const s3Region =
-      process.env.S3_REGION?.trim() || process.env.AWS_REGION?.trim();
+      cleanEnvValue(process.env.S3_REGION) ||
+      cleanEnvValue(process.env.AWS_REGION);
+    const s3Bucket = cleanEnvValue(process.env.S3_BUCKET);
     const s3AccessKey =
-      process.env.S3_ACCESS_KEY?.trim() ||
-      process.env.AWS_ACCESS_KEY_ID?.trim();
+      cleanEnvValue(process.env.S3_ACCESS_KEY) ||
+      cleanEnvValue(process.env.AWS_ACCESS_KEY_ID);
     const s3SecretKey =
-      process.env.S3_SECRET_KEY?.trim() ||
-      process.env.AWS_SECRET_ACCESS_KEY?.trim();
+      cleanEnvValue(process.env.S3_SECRET_KEY) ||
+      cleanEnvValue(process.env.AWS_SECRET_ACCESS_KEY);
+    const forcePathStyle = s3Endpoint?.includes(".neon.tech")
+      ? "true"
+      : cleanEnvValue(process.env.S3_FORCE_PATH_STYLE);
 
     cachedEnv = EnvSchema.parse({
       ...process.env,
@@ -66,8 +77,10 @@ export function getEnv(): ServerEnv {
       ...(s3Endpoint ? { S3_ENDPOINT: s3Endpoint } : {}),
       ...(s3PublicEndpoint ? { S3_PUBLIC_ENDPOINT: s3PublicEndpoint } : {}),
       ...(s3Region ? { S3_REGION: s3Region } : {}),
+      ...(s3Bucket ? { S3_BUCKET: s3Bucket } : {}),
       ...(s3AccessKey ? { S3_ACCESS_KEY: s3AccessKey } : {}),
       ...(s3SecretKey ? { S3_SECRET_KEY: s3SecretKey } : {}),
+      ...(forcePathStyle ? { S3_FORCE_PATH_STYLE: forcePathStyle } : {}),
     });
   }
   return cachedEnv;

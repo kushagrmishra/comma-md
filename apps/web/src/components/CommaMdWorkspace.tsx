@@ -41,8 +41,8 @@ async function readApiError(res: Response): Promise<string> {
 type BackendHealth = "loading" | "healthy" | "degraded" | "unhealthy";
 
 interface ServiceCheckMap {
-  readonly postgres?: { readonly ok: boolean };
-  readonly storage?: { readonly ok: boolean };
+  readonly postgres?: { readonly ok: boolean; readonly error?: string };
+  readonly storage?: { readonly ok: boolean; readonly error?: string };
 }
 
 export function CommaMdWorkspace() {
@@ -681,33 +681,49 @@ export function CommaMdWorkspace() {
             </div>
 
             {healthChecks && (
-              <div className="font-mono-tech flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
-                {[
-                  { key: "neon postgres", ok: Boolean(healthChecks.postgres?.ok) },
-                  {
-                    key: "neon object storage",
-                    ok: Boolean(healthChecks.storage?.ok),
-                  },
-                ].map((svc) => (
-                  <span
-                    key={svc.key}
-                    className={`inline-flex items-center gap-1 rounded-xs border px-2 py-0.5 ${
-                      svc.ok
-                        ? "border-[var(--accent-forest)]/40 bg-[var(--accent-forest)]/10 text-[var(--accent-forest)]"
-                        : "border-[var(--accent-amber)]/40 bg-[var(--paper-card)] text-[var(--ink-soft)]"
-                    }`}
-                  >
-                    {svc.ok ? (
-                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                    ) : (
-                      <AlertTriangle
-                        className="h-3 w-3 text-[var(--accent-amber)]"
-                        aria-hidden="true"
-                      />
-                    )}
-                    {svc.key}: {svc.ok ? "connected" : "offline"}
-                  </span>
-                ))}
+              <div className="space-y-1.5 pt-0.5">
+                <div className="font-mono-tech flex flex-wrap items-center gap-2 text-[11px]">
+                  {[
+                    { key: "neon postgres", ok: Boolean(healthChecks.postgres?.ok) },
+                    {
+                      key: "neon object storage",
+                      ok: Boolean(healthChecks.storage?.ok),
+                    },
+                  ].map((svc) => (
+                    <span
+                      key={svc.key}
+                      className={`inline-flex items-center gap-1 rounded-xs border px-2 py-0.5 ${
+                        svc.ok
+                          ? "border-[var(--accent-forest)]/40 bg-[var(--accent-forest)]/10 text-[var(--accent-forest)]"
+                          : "border-[var(--accent-amber)]/40 bg-[var(--paper-card)] text-[var(--ink-soft)]"
+                      }`}
+                    >
+                      {svc.ok ? (
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                      ) : (
+                        <AlertTriangle
+                          className="h-3 w-3 text-[var(--accent-amber)]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {svc.key}: {svc.ok ? "connected" : "offline"}
+                    </span>
+                  ))}
+                </div>
+                {(healthChecks.postgres?.error || healthChecks.storage?.error) && (
+                  <p className="font-mono-tech text-[11px] text-[var(--ink-soft)]">
+                    {[
+                      healthChecks.postgres?.error
+                        ? `postgres: ${healthChecks.postgres.error}`
+                        : null,
+                      healthChecks.storage?.error
+                        ? `storage: ${healthChecks.storage.error}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
               </div>
             )}
           </div>
