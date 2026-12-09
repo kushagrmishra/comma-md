@@ -52,8 +52,13 @@ export function getEnv(): ServerEnv {
       (rawKvUrl?.startsWith("redis://") || rawKvUrl?.startsWith("rediss://")
         ? rawKvUrl
         : undefined);
-    const awsEndpoint = cleanEnvValue(process.env.AWS_ENDPOINT_URL_S3);
-    const s3Endpoint = cleanEnvValue(process.env.S3_ENDPOINT) || awsEndpoint;
+    const awsEndpoint =
+      cleanEnvValue(process.env.AWS_ENDPOINT_URL_S3) ||
+      cleanEnvValue(process.env.S3_ENDPOINT_URL_S3);
+    const s3Endpoint =
+      cleanEnvValue(process.env.S3_ENDPOINT) ||
+      awsEndpoint ||
+      cleanEnvValue(process.env.S3_PUBLIC_ENDPOINT);
     const s3PublicEndpoint =
       cleanEnvValue(process.env.S3_PUBLIC_ENDPOINT) || s3Endpoint;
     const s3Region =
@@ -62,9 +67,11 @@ export function getEnv(): ServerEnv {
     const s3Bucket = cleanEnvValue(process.env.S3_BUCKET);
     const s3AccessKey =
       cleanEnvValue(process.env.S3_ACCESS_KEY) ||
+      cleanEnvValue(process.env.S3_ACCESS_KEY_ID) ||
       cleanEnvValue(process.env.AWS_ACCESS_KEY_ID);
     const s3SecretKey =
       cleanEnvValue(process.env.S3_SECRET_KEY) ||
+      cleanEnvValue(process.env.S3_SECRET_ACCESS_KEY) ||
       cleanEnvValue(process.env.AWS_SECRET_ACCESS_KEY);
     const forcePathStyle = s3Endpoint?.includes(".neon.tech")
       ? "true"
