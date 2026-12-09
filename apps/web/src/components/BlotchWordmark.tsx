@@ -1,23 +1,35 @@
 "use client";
 
 import React from "react";
+import { motion } from "motion/react";
+
+interface BlotchWordmarkProps {
+  readonly isIntroActive?: boolean;
+}
 
 /**
  * Restrained specimen header anchored by an overscaled wet-ink `,md` blotch:
  * heavy ink bleeds, pooling lowercase terminals, mottled carbon grain, and
  * soft-edged corner stains soaking into uncoated paper stock.
+ *
+ * NOTE: Outer containers intentionally avoid `transform` / `z-index` so the
+ * center `,md` mark (`z-30`, `layoutId="comma-md-hero-mark"`) glides cleanly
+ * above the `z-20` intro rag-paper veil while flanking copy reveals beneath it.
  */
-export function BlotchWordmark() {
+export function BlotchWordmark({ isIntroActive = false }: BlotchWordmarkProps) {
   return (
     <section
       aria-label=",md OCR Markdown Specimen"
-      className="animate-ink-settle relative pt-2 pb-1 lg:pt-3 lg:pb-2"
+      className="relative pt-2 pb-1 lg:pt-3 lg:pb-2"
     >
       {/* Ambient soft-edged ink stains soaking softly into paper stock */}
-      <svg
+      <motion.svg
         aria-hidden="true"
         viewBox="0 0 960 320"
-        className="pointer-events-none absolute -inset-x-6 -top-4 h-[calc(100%+2rem)] w-[calc(100%+3rem)] opacity-55"
+        initial={false}
+        animate={{ opacity: isIntroActive ? 0 : 0.55 }}
+        transition={{ duration: 0.6, delay: isIntroActive ? 0 : 0.14 }}
+        className="pointer-events-none absolute -inset-x-6 -top-4 z-10 h-[calc(100%+2rem)] w-[calc(100%+3rem)]"
         preserveAspectRatio="xMidYMid slice"
       >
         <g filter="url(#md-blotch-stain)">
@@ -25,22 +37,44 @@ export function BlotchWordmark() {
           <ellipse cx="860" cy="252" rx="76" ry="38" fill="var(--ink-stain)" />
           <circle cx="495" cy="46" r="20" fill="var(--ink-stain)" />
         </g>
-      </svg>
+      </motion.svg>
 
       {/* Quiet centered masthead matching physical type specimen sheets */}
-      <header className="relative z-10 text-center">
+      <motion.header
+        initial={false}
+        animate={
+          isIntroActive ? { opacity: 0, y: 8 } : { opacity: 1, y: 0 }
+        }
+        transition={{
+          duration: 0.44,
+          delay: isIntroActive ? 0 : 0.08,
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        className="relative z-10 text-center"
+      >
         <h1 className="text-xl font-bold tracking-[-0.03em] sm:text-2xl">
           ,md
         </h1>
         <p className="mt-0.5 text-xs tracking-tight text-[var(--ink-soft)] sm:text-[13px]">
           (ocr markdown laboratory)
         </p>
-      </header>
+      </motion.header>
 
       {/* Asymmetric two-column specimen band flanking heavy pooling ,md ink mark */}
-      <div className="relative z-10 mt-5 grid grid-cols-1 items-center gap-6 md:grid-cols-[minmax(200px,1fr)_minmax(260px,360px)_minmax(200px,1fr)] md:gap-8 lg:mt-6 lg:grid-cols-[minmax(230px,1fr)_minmax(320px,420px)_minmax(230px,1fr)] lg:gap-12">
+      <div className="mt-5 grid grid-cols-1 items-center gap-6 md:grid-cols-[minmax(200px,1fr)_minmax(260px,360px)_minmax(200px,1fr)] md:gap-8 lg:mt-6 lg:grid-cols-[minmax(230px,1fr)_minmax(320px,420px)_minmax(230px,1fr)] lg:gap-12">
         {/* Left specimen column */}
-        <div className="max-w-[270px] space-y-4 text-left md:justify-self-start">
+        <motion.div
+          initial={false}
+          animate={
+            isIntroActive ? { opacity: 0, x: -14 } : { opacity: 1, x: 0 }
+          }
+          transition={{
+            duration: 0.5,
+            delay: isIntroActive ? 0 : 0.12,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+          className="relative z-10 max-w-[270px] space-y-4 text-left md:justify-self-start"
+        >
           <div>
             <p className="text-lg leading-tight font-medium tracking-[-0.02em]">
               searchable
@@ -64,60 +98,93 @@ export function BlotchWordmark() {
               Converts working docs, sheets, decks, and e-books into pure GFM .md.
             </p>
           </div>
-        </div>
+        </motion.div>
 
-        {/* Signature pooling wet-ink ,md printing-mishap mark */}
-        <div className="relative flex items-center justify-center py-1">
-          <svg
-            viewBox="0 0 420 190"
-            role="img"
-            aria-label=",md wet ink mark"
-            className="h-auto w-full max-w-[290px] overflow-visible select-none sm:max-w-[330px] lg:max-w-[370px]"
-          >
-            <g filter="url(#md-wet-ink-pool)">
-              {/* Heavy wet-ink ",md" glyph with rounded pooling terminals */}
-              <text
-                x="212"
-                y="142"
-                textAnchor="middle"
-                fill="url(#md-ink-halftone)"
-                stroke="var(--ink)"
-                strokeOpacity="0.84"
-                strokeWidth="5"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "152px",
-                  letterSpacing: "-0.08em",
-                  fontWeight: 700,
-                }}
+        {/* Signature pooling wet-ink ,md mark — receives shared layoutId from PressLoadingScreen */}
+        <div className="relative z-30 flex items-center justify-center py-1">
+          {!isIntroActive ? (
+            <motion.div
+              layoutId="comma-md-hero-mark"
+              transition={{
+                type: "spring",
+                stiffness: 135,
+                damping: 21,
+                mass: 0.9,
+              }}
+              className="w-full max-w-[290px] sm:max-w-[330px] lg:max-w-[370px]"
+            >
+              <svg
+                viewBox="0 0 420 190"
+                role="img"
+                aria-label=",md wet ink mark"
+                className="h-auto w-full overflow-visible select-none"
               >
-                ,md
-              </text>
+                <g filter="url(#md-wet-ink-pool)">
+                  <text
+                    x="212"
+                    y="142"
+                    textAnchor="middle"
+                    fill="url(#md-ink-halftone)"
+                    stroke="var(--ink)"
+                    strokeOpacity="0.84"
+                    strokeWidth="5"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    style={{
+                      fontFamily: "var(--font-sans)",
+                      fontSize: "152px",
+                      letterSpacing: "-0.08em",
+                      fontWeight: 700,
+                    }}
+                  >
+                    ,md
+                  </text>
 
-              {/* Soft pooling ink drips integrated along the d ascender cap and feet */}
-              <ellipse
-                cx="322"
-                cy="42"
-                rx="13"
-                ry="11"
-                fill="url(#md-ink-halftone)"
-              />
-              <ellipse
-                cx="248"
-                cy="146"
-                rx="24"
-                ry="7"
-                fill="url(#md-ink-halftone)"
-              />
-              <circle cx="324" cy="145" r="10" fill="url(#md-ink-halftone)" />
-            </g>
-          </svg>
+                  {/* Soft pooling ink drips integrated along the d ascender cap and feet */}
+                  <ellipse
+                    cx="322"
+                    cy="42"
+                    rx="13"
+                    ry="11"
+                    fill="url(#md-ink-halftone)"
+                  />
+                  <ellipse
+                    cx="248"
+                    cy="146"
+                    rx="24"
+                    ry="7"
+                    fill="url(#md-ink-halftone)"
+                  />
+                  <circle
+                    cx="324"
+                    cy="145"
+                    r="10"
+                    fill="url(#md-ink-halftone)"
+                  />
+                </g>
+              </svg>
+            </motion.div>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="aspect-[420/190] w-full max-w-[290px] sm:max-w-[330px] lg:max-w-[370px]"
+            />
+          )}
         </div>
 
         {/* Right specimen column */}
-        <div className="max-w-[270px] space-y-4 text-left md:justify-self-end md:text-right">
+        <motion.div
+          initial={false}
+          animate={
+            isIntroActive ? { opacity: 0, x: 14 } : { opacity: 1, x: 0 }
+          }
+          transition={{
+            duration: 0.5,
+            delay: isIntroActive ? 0 : 0.12,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+          className="relative z-10 max-w-[270px] space-y-4 text-left md:justify-self-end md:text-right"
+        >
           <div>
             <p className="text-lg leading-tight font-medium tracking-[-0.02em]">
               ephemeral
@@ -141,7 +208,7 @@ export function BlotchWordmark() {
               Magic-byte verified for 14 working formats; media files blocked.
             </p>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

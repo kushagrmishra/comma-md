@@ -13,7 +13,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import {
   MAX_BATCH_FILES,
   type JobStatus,
@@ -48,7 +48,7 @@ export function CommaMdWorkspace() {
   const [banners, setBanners] = useState<string[]>([]);
   const [isSubmittingBatch, setIsSubmittingBatch] = useState(false);
   const [showBootScreen, setShowBootScreen] = useState(true);
-  const [minBootDone, setMinBootDone] = useState(false);
+  const [introKey, setIntroKey] = useState(0);
 
   const abortControllersRef = useRef<Map<string, AbortController>>(new Map());
   const batchIdRef = useRef<string | undefined>(undefined);
@@ -62,23 +62,10 @@ export function CommaMdWorkspace() {
   }, [darkMode]);
 
   useEffect(() => {
-    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const minTimer = window.setTimeout(
-      () => setMinBootDone(true),
-      reducedMotion ? 120 : 520,
-    );
-    const maxTimer = window.setTimeout(() => setShowBootScreen(false), 950);
-    return () => {
-      window.clearTimeout(minTimer);
-      window.clearTimeout(maxTimer);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (minBootDone && health !== "loading") {
-      setShowBootScreen(false);
-    }
-  }, [minBootDone, health]);
+    if (!showBootScreen) return;
+    const safetyTimer = window.setTimeout(() => setShowBootScreen(false), 2600);
+    return () => window.clearTimeout(safetyTimer);
+  }, [showBootScreen, introKey]);
 
   useEffect(() => {
     setIsOnline(navigator.onLine);
@@ -508,29 +495,53 @@ export function CommaMdWorkspace() {
   );
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)] transition-colors">
-      <BlotchDefs />
-      <AnimatePresence>
+    <LayoutGroup>
+      <div className="relative flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)] transition-colors">
+        <BlotchDefs />
+
+        {/* Fading rag-paper veil (z-20) sits below the gliding z-30 `,md` wordmark */}
+        <AnimatePresence>
+          {showBootScreen && (
+            <motion.div
+              key="press-paper-veil"
+              aria-hidden="true"
+              initial={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none fixed inset-0 z-20 bg-[var(--paper)]"
+            />
+          )}
+        </AnimatePresence>
+
         {showBootScreen && (
           <PressLoadingScreen
-            key="press-boot-loader"
+            key={`press-boot-${introKey}`}
+            mode="intro"
             overlay
-            label="warming ocr markdown press..."
+            onComplete={() => setShowBootScreen(false)}
           />
         )}
-      </AnimatePresence>
-      <div
-        aria-hidden="true"
-        className="paper-grain-overlay pointer-events-none fixed inset-0 z-0"
-      />
 
-      <header className="relative z-10 border-b border-[var(--ink-line)] bg-[var(--paper)]/90 backdrop-blur-xs">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-2.5 sm:px-8 lg:px-10">
-          <div className="font-mono-tech flex items-center gap-2 text-[11px] text-[var(--ink-soft)]">
-            <span className="font-semibold text-[var(--ink)]">,md</span>
-            <span>·</span>
-            <span>no. 01</span>
-          </div>
+        <div
+          aria-hidden="true"
+          className="paper-grain-overlay pointer-events-none fixed inset-0 z-40"
+        />
+
+        <header className="relative z-30 border-b border-[var(--ink-line)] bg-[var(--paper)]/90 backdrop-blur-xs">
+          <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-2.5 sm:px-8 lg:px-10">
+            <button
+              type="button"
+              title="Replay liquid ink transformation"
+              onClick={() => {
+                setIntroKey((k) => k + 1);
+                setShowBootScreen(true);
+              }}
+              className="font-mono-tech flex cursor-pointer items-center gap-2 rounded-xs text-[11px] text-[var(--ink-soft)] transition-opacity hover:opacity-75"
+            >
+              <span className="font-semibold text-[var(--ink)]">,md</span>
+              <span>·</span>
+              <span>no. 01</span>
+            </button>
 
           <div className="flex items-center gap-3">
             <span
@@ -587,15 +598,28 @@ export function CommaMdWorkspace() {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-5 sm:px-8 sm:py-6 lg:px-10 lg:py-8">
-        <div
-          className={
-            items.length === 0
-              ? "my-auto w-full space-y-5 lg:space-y-6"
-              : "w-full space-y-5 lg:space-y-6"
-          }
-        >
-        <BlotchWordmark />
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-5 sm:px-8 sm:py-6 lg:px-10 lg:py-8">
+          <div
+            className={
+              items.length === 0
+                ? "my-auto w-full space-y-5 lg:space-y-6"
+                : "w-full space-y-5 lg:space-y-6"
+            }
+          >
+            <BlotchWordmark isIntroActive={showBootScreen} />
+
+            <motion.div
+              initial={false}
+              animate={
+                showBootScreen ? { opacity: 0, y: 14 } : { opacity: 1, y: 0 }
+              }
+              transition={{
+                duration: 0.52,
+                delay: showBootScreen ? 0 : 0.14,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="relative z-10 space-y-5 lg:space-y-6"
+            >
 
         {!isOnline && (
           <div
@@ -756,16 +780,23 @@ export function CommaMdWorkspace() {
             </ul>
           )}
         </section>
-        </div>
+            </motion.div>
+          </div>
 
-        <footer className="mt-auto pt-6 pb-2 text-center">
-          <p className="mx-auto max-w-xl text-[11px] leading-relaxed text-[var(--ink-soft)]">
-            Reading, extracting, simplifying — turning documents, spreadsheets,
-            slide decks, e-books, and scanned pages into clean Markdown while
-            leaving zero file contents behind in the database.
-          </p>
-        </footer>
-      </main>
-    </div>
+          <motion.footer
+            initial={false}
+            animate={showBootScreen ? { opacity: 0 } : { opacity: 1 }}
+            transition={{ duration: 0.45, delay: showBootScreen ? 0 : 0.22 }}
+            className="relative z-10 mt-auto pt-6 pb-2 text-center"
+          >
+            <p className="mx-auto max-w-xl text-[11px] leading-relaxed text-[var(--ink-soft)]">
+              Reading, extracting, simplifying — turning documents, spreadsheets,
+              slide decks, e-books, and scanned pages into clean Markdown while
+              leaving zero file contents behind in the database.
+            </p>
+          </motion.footer>
+        </main>
+      </div>
+    </LayoutGroup>
   );
 }
