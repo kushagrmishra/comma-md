@@ -1,4 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
+
+// Automatically load monorepo root `.env` (written by `neon init` / `neon env pull`)
+try {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const rootEnv = path.resolve(here, "../../.env");
+  if (fs.existsSync(rootEnv)) {
+    process.loadEnvFile?.(rootEnv);
+  }
+} catch {
+  // ignore missing or unreadable root .env in serverless runtime
+}
 
 const nextConfig: NextConfig = {
   output: process.env.VERCEL === "1" ? undefined : "standalone",

@@ -5,6 +5,7 @@ import {
   Activity,
   AlertTriangle,
   Archive,
+  CheckCircle2,
   Moon,
   Play,
   RotateCcw,
@@ -39,10 +40,17 @@ async function readApiError(res: Response): Promise<string> {
 
 type BackendHealth = "loading" | "healthy" | "degraded" | "unhealthy";
 
+interface ServiceCheckMap {
+  readonly postgres?: { readonly ok: boolean };
+  readonly redis?: { readonly ok: boolean };
+  readonly storage?: { readonly ok: boolean };
+}
+
 export function CommaMdWorkspace() {
   const [darkMode, setDarkMode] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [health, setHealth] = useState<BackendHealth>("loading");
+  const [healthChecks, setHealthChecks] = useState<ServiceCheckMap | null>(null);
   const [batchId, setBatchId] = useState<string | undefined>(undefined);
   const [items, setItems] = useState<WorkspaceFileItem[]>([]);
   const [banners, setBanners] = useState<string[]>([]);
@@ -84,9 +92,13 @@ export function CommaMdWorkspace() {
     const pollHealth = async () => {
       try {
         const res = await fetch("/api/health", { cache: "no-store" });
-        const json = (await res.json()) as { status?: BackendHealth };
+        const json = (await res.json()) as {
+          status?: BackendHealth;
+          checks?: ServiceCheckMap;
+        };
         if (active) {
           setHealth(json.status ?? (res.ok ? "healthy" : "unhealthy"));
+          setHealthChecks(json.checks ?? null);
         }
       } catch {
         if (active) setHealth("unhealthy");
@@ -639,15 +651,48 @@ export function CommaMdWorkspace() {
         {health === "unhealthy" && isOnline && (
           <div
             role="alert"
-            className="flex items-center gap-3 rounded-xs border border-[var(--accent-amber)]/50 bg-[var(--accent-amber)]/10 px-4 py-3 text-xs sm:text-sm"
+            className="space-y-2.5 rounded-xs border border-[var(--accent-amber)]/50 bg-[var(--accent-amber)]/10 px-4 py-3 text-xs sm:text-sm"
           >
-            <AlertTriangle
-              className="h-4 w-4 shrink-0 text-[var(--accent-amber)]"
-              aria-hidden="true"
-            />
-            <span>
-              Object storage, queue, or database services are unreachable. Ensure your Neon database, Redis queue, and S3 bucket/MinIO are connected.
-            </span>
+            <div className="flex items-center gap-2.5">
+              <AlertTriangle
+                className="h-4 w-4 shrink-0 text-[var(--accent-amber)]"
+                aria-hidden="true"
+              />
+              <span>
+                {healthChecks?.postgres?.ok
+                  ? "Neon Postgres is connected. Connect your Redis queue (REDIS_URL) and S3/R2 object storage (S3_*) to process conversions."
+                  : "One or more backing services are unreachable. Check the service status below."}
+              </span>
+            </div>
+
+            {healthChecks && (
+              <div className="font-mono-tech flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
+                {[
+                  { key: "neon postgres", ok: Boolean(healthChecks.postgres?.ok) },
+                  { key: "redis queue", ok: Boolean(healthChecks.redis?.ok) },
+                  { key: "s3/r2 storage", ok: Boolean(healthChecks.storage?.ok) },
+                ].map((svc) => (
+                  <span
+                    key={svc.key}
+                    className={`inline-flex items-center gap-1 rounded-xs border px-2 py-0.5 ${
+                      svc.ok
+                        ? "border-[var(--accent-forest)]/40 bg-[var(--accent-forest)]/10 text-[var(--accent-forest)]"
+                        : "border-[var(--accent-amber)]/40 bg-[var(--paper-card)] text-[var(--ink-soft)]"
+                    }`}
+                  >
+                    {svc.ok ? (
+                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <AlertTriangle
+                        className="h-3 w-3 text-[var(--accent-amber)]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {svc.key}: {svc.ok ? "connected" : "offline"}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

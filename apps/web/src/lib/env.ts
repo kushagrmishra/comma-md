@@ -35,7 +35,23 @@ let cachedEnv: ServerEnv | null = null;
 
 export function getEnv(): ServerEnv {
   if (!cachedEnv) {
-    cachedEnv = EnvSchema.parse(process.env);
+    const rawDatabaseUrl =
+      process.env.DATABASE_URL?.trim() ||
+      process.env.POSTGRES_PRISMA_URL?.trim() ||
+      process.env.POSTGRES_URL?.trim() ||
+      process.env.NEON_DATABASE_URL?.trim();
+    const rawKvUrl = process.env.KV_URL?.trim();
+    const rawRedisUrl =
+      process.env.REDIS_URL?.trim() ||
+      (rawKvUrl?.startsWith("redis://") || rawKvUrl?.startsWith("rediss://")
+        ? rawKvUrl
+        : undefined);
+
+    cachedEnv = EnvSchema.parse({
+      ...process.env,
+      ...(rawDatabaseUrl ? { DATABASE_URL: rawDatabaseUrl } : {}),
+      ...(rawRedisUrl ? { REDIS_URL: rawRedisUrl } : {}),
+    });
   }
   return cachedEnv;
 }
