@@ -59,6 +59,9 @@ function decodeXmlEntities(value: string): string {
 }
 
 function escapePipeCell(cell: unknown): string {
+  if (cell instanceof Date) {
+    return Number.isNaN(cell.getTime()) ? "" : cell.toISOString().split("T")[0]!;
+  }
   return String(cell ?? "")
     .replace(/\r?\n+/g, " ")
     .replace(/\|/g, "\\|")
@@ -91,8 +94,8 @@ async function convertDocxBuffer(buffer: Buffer): Promise<string> {
 
 function convertSpreadsheetBuffer(buffer: Buffer, isCsv: boolean): string {
   const workbook = isCsv
-    ? XLSX.read(buffer.toString("utf8"), { type: "string" })
-    : XLSX.read(buffer, { type: "buffer" });
+    ? XLSX.read(buffer.toString("utf8"), { type: "string", cellDates: true })
+    : XLSX.read(buffer, { type: "buffer", cellDates: true });
 
   const sections: string[] = [];
   for (const sheetName of workbook.SheetNames) {
@@ -101,6 +104,7 @@ function convertSpreadsheetBuffer(buffer: Buffer, isCsv: boolean): string {
     const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
       header: 1,
       defval: "",
+      raw: false,
     });
     const table = rowsToMarkdownTable(rows);
     if (!table) continue;
@@ -110,7 +114,7 @@ function convertSpreadsheetBuffer(buffer: Buffer, isCsv: boolean): string {
       sections.push(table);
     }
   }
-  return sections.join("\n\n").trim();
+  return sections.length > 0 ? sections.join("\n\n").trim() : "_(Empty spreadsheet)_";
 }
 
 function extractXmlParagraphs(xml: string): string[] {

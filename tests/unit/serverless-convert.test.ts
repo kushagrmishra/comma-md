@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import JSZip from "../../apps/web/node_modules/jszip";
+import * as XLSX from "../../apps/web/node_modules/xlsx";
 import { convertBufferToMarkdown } from "../../apps/web/src/lib/serverless-convert";
 
 describe("serverless pure-JS converter", () => {
@@ -63,5 +64,32 @@ describe("serverless pure-JS converter", () => {
     const md = await convertBufferToMarkdown(rtf, "RTF");
     expect(md).toContain("Hello World");
     expect(md).toContain("Second line");
+  });
+
+  it("converts multi-sheet XLSX Excel workbooks into Markdown tables", async () => {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.aoa_to_sheet([
+        ["Metric", "Value"],
+        ["MRR", 12500],
+      ]),
+      "Revenue",
+    );
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.aoa_to_sheet([
+        ["Region", "Active"],
+        ["APAC", 42],
+      ]),
+      "Users",
+    );
+    const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
+    const md = await convertBufferToMarkdown(buf, "XLSX");
+    expect(md).toContain("## Revenue");
+    expect(md).toContain("| Metric | Value |");
+    expect(md).toContain("| MRR | 12500 |");
+    expect(md).toContain("## Users");
+    expect(md).toContain("| APAC | 42 |");
   });
 });
