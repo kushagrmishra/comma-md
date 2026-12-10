@@ -11,6 +11,8 @@ __pycache__
 *.pyc
 .env
 .env.local
+.env.vercel
+.env.*.local
 *.tsbuildinfo
 .DS_Store
 .neon
