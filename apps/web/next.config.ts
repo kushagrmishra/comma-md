@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
       ? undefined
       : "standalone",
   transpilePackages: ["@comma-md/shared", "@comma-md/db"],
-  serverExternalPackages: ["bullmq", "ioredis", "archiver", "@prisma/client"],
+  serverExternalPackages: ["bullmq", "ioredis", "archiver", "@prisma/client", "unpdf"],
   outputFileTracingIncludes: {
     "/**": [
       "../../node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**",

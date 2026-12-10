@@ -200,8 +200,30 @@ export async function GET(req: NextRequest) {
     }
 
     if (!getEnv().REDIS_URL && !getEnv().WORKER_URL) {
+      const staleProcessing = batch.jobs.filter((j) => {
+        if (j.status !== "PROCESSING") return false;
+        const refTime = j.startedAt ?? j.createdAt;
+        return Date.now() - refTime.getTime() > 45_000;
+      });
+      if (staleProcessing.length > 0) {
+        await prisma.conversionJob.updateMany({
+          where: {
+            id: { in: staleProcessing.map((j) => j.id) },
+            status: "PROCESSING",
+          },
+          data: {
+            status: "FAILED",
+            progress: 100,
+            stage: "failed",
+            errorCode: "ENGINE_TIMEOUT",
+            errorMessage: "Conversion timed out. Please retry.",
+            completedAt: new Date(),
+          },
+        });
+      }
+
       const queuedJobs = batch.jobs.filter((j) => j.status === "QUEUED");
-      if (queuedJobs.length > 0) {
+      if (queuedJobs.length > 0 || staleProcessing.length > 0) {
         for (const qj of queuedJobs) {
           await processServerlessConversionJob(qj.id);
         }

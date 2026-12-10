@@ -229,6 +229,27 @@ export async function deleteS3Object(key: string): Promise<void> {
   );
 }
 
+export function isS3NotFoundError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as {
+    name?: string;
+    Code?: string;
+    code?: string;
+    message?: string;
+    $metadata?: { httpStatusCode?: number };
+  };
+  return (
+    e.name === "NoSuchKey" ||
+    e.name === "NotFound" ||
+    e.Code === "NoSuchKey" ||
+    e.code === "NoSuchKey" ||
+    e.$metadata?.httpStatusCode === 404 ||
+    (typeof e.message === "string" &&
+      (e.message.includes("NoSuchKey") ||
+        e.message.includes("The specified key does not exist")))
+  );
+}
+
 export async function readObjectBuffer(key: string): Promise<Buffer> {
   const env = getEnv();
   const res = await getS3Internal().send(

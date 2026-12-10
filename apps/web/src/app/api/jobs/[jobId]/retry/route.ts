@@ -41,12 +41,41 @@ export async function POST(
       throw new CommaMdError("NOT_FOUND", "Conversion job not found.", 404);
     }
 
+    const isServerlessMode = !getEnv().REDIS_URL && !getEnv().WORKER_URL;
+
     if (job.status === "QUEUED" || job.status === "PROCESSING") {
-      throw new CommaMdError(
-        "VALIDATION_ERROR",
-        "Job is already queued or processing.",
-        409,
-      );
+      if (!isServerlessMode) {
+        throw new CommaMdError(
+          "VALIDATION_ERROR",
+          "Job is already queued or processing.",
+          409,
+        );
+      }
+
+      if (job.status === "PROCESSING") {
+        const refTime = job.startedAt ?? job.createdAt;
+        const isStale = Date.now() - refTime.getTime() > 45_000;
+        if (!isStale) {
+          return jsonOk(
+            {
+              jobId: job.id,
+              status: job.status,
+              progress: job.progress,
+              stage: job.stage,
+              outputName: job.outputName,
+              outputSizeBytes: job.outputSizeBytes
+                ? Number(job.outputSizeBytes)
+                : null,
+              isZipOutput: job.isZipOutput,
+              durationMs: job.durationMs,
+              errorCode: job.errorCode,
+              errorMessage: job.errorMessage,
+            },
+            200,
+            identity,
+          );
+        }
+      }
     }
 
     if (job.sourceFile.status === "REJECTED" || job.sourceFile.status === "EXPIRED") {
@@ -121,6 +150,14 @@ export async function POST(
         status: refreshed?.status ?? "QUEUED",
         progress: refreshed?.progress ?? 0,
         stage: refreshed?.stage ?? "queued",
+        outputName: refreshed?.outputName ?? null,
+        outputSizeBytes: refreshed?.outputSizeBytes
+          ? Number(refreshed.outputSizeBytes)
+          : null,
+        isZipOutput: refreshed?.isZipOutput ?? false,
+        durationMs: refreshed?.durationMs ?? null,
+        errorCode: refreshed?.errorCode ?? null,
+        errorMessage: refreshed?.errorMessage ?? null,
       },
       200,
       identity,

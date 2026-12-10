@@ -12,7 +12,12 @@ import {
 } from "@comma-md/shared";
 import { prisma } from "@comma-md/db";
 import { logEvent } from "./logger";
-import { deleteS3Object, putObjectBuffer, readObjectBuffer } from "./s3";
+import {
+  deleteS3Object,
+  isS3NotFoundError,
+  putObjectBuffer,
+  readObjectBuffer,
+} from "./s3";
 
 const SERVERLESS_SUPPORTED_FORMATS = new Set<SourceFormat>([
   "DOCX",
@@ -537,6 +542,7 @@ export async function processServerlessConversionJob(
       status: "PROCESSING",
       progress: 25,
       stage: "converting",
+      startedAt: new Date(),
     },
   });
   if (claimed.count === 0) return;
@@ -570,7 +576,25 @@ export async function processServerlessConversionJob(
   }
 
   try {
-    const sourceBytes = await readObjectBuffer(job.sourceFile.storageKey);
+    let sourceBytes: Buffer;
+    try {
+      sourceBytes = await readObjectBuffer(job.sourceFile.storageKey);
+    } catch (readErr) {
+      if (isS3NotFoundError(readErr)) {
+        await prisma.uploadedFile
+          .update({
+            where: { id: job.sourceFileId },
+            data: { status: "EXPIRED" },
+          })
+          .catch(() => {});
+        throw new CommaMdError(
+          "FILE_EXPIRED",
+          "Source file is no longer available in storage. Please re-upload the file.",
+          410,
+        );
+      }
+      throw readErr;
+    }
     const markdown = await convertBufferToMarkdown(sourceBytes, sourceFormat);
     const outputName = buildOutputFilename(job.sourceFile.sanitizedName, "MD");
     const outputKey = `outputs/${job.batchId}/${job.id}/${outputName}`;
@@ -582,6 +606,12 @@ export async function processServerlessConversionJob(
 
     // Delete uploaded source object immediately once converted
     await deleteS3Object(job.sourceFile.storageKey).catch(() => {});
+    await prisma.uploadedFile
+      .update({
+        where: { id: job.sourceFileId },
+        data: { status: "EXPIRED" },
+      })
+      .catch(() => {});
 
     const durationMs = Date.now() - startedMs;
     await prisma.conversionJob.update({
